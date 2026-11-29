@@ -4,7 +4,7 @@
 
 `z8-qemu` is an experimental QEMU-based hardware emulator for **Nikon Z8 firmware C3.11** (machine `nikon-z8-bringup`), adapted from [WonderLantern/z9-qemu](https://github.com/WonderLantern/z9-qemu) and pinned to upstream QEMU `10.2.4`.
 
-It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windows WSL2 host, navigate native camera menus in your browser, test synthetic Live View rendering, capture single-shot RAW (`.NEF`) files onto a virtual CFexpress card, run C32/C64 Picture Control NAND experiments, and perform **whole-guest emulation & automated verification of integrated Fenestra Z8 `V71.7-r7` (`Z8-v71.7r7-LutPreview-362ee2a5`, internal `04.06.p0`, Bootguard `0x8394568f`) firmware, native Photo Shooting Menu 3D LUT preview, EXPEED 7 CEVA-XM6 DSP diagnostics, and all 5 `.wlm` plugins** without touching physical hardware.
+It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windows WSL2 host, navigate native camera menus in your browser, test synthetic Live View rendering, capture single-shot RAW (`.NEF`) files onto a virtual CFexpress card, run C32/C64 Picture Control NAND experiments, and perform **whole-guest emulation & automated verification of integrated Fenestra Z8 `V71.7-r17` (`Z8-v71.7r17-LutPreview-9be010ef`, internal `04.06.p0`, Bootguard `0x03492697`) firmware, native Photo Shooting Menu 3D LUT preview, continuous Model 2A Live Photo, standby/wake hardening, EXPEED 7 CEVA-XM6 DSP diagnostics, and all 5 `.wlm` plugins** without touching physical hardware.
 
 > [!IMPORTANT]
 > **Emulator Only — Never Flash Derived Files to a Camera**
@@ -25,7 +25,7 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windo
 | **Native Photo Shooting Menu** | **Expanded C64 Picture Control Slots** |
 | ![Photo Shooting Menu](docs/images/menu-photo.png) | ![C64 Picture Control Slots](docs/images/c64-slot-list.png) |
 
-### `V71.7-r7` Whole-Guest Verification (`fenestra-z8` Integration — `#19-r7` 14/14 & `#20-r7` 13/13 PASS)
+### `V71.7-r17` Whole-Guest Verification (`fenestra-z8` Integration — `#19-r17` 14/14, `#20-r17` 17/17 & `#21-r17` 41/41 PASS)
 
 | Clean 7-Row `Fenestra` Home Menu | `Plugin Manager` (All 5 `.wlm` Plugins) |
 | :---: | :---: |
@@ -53,16 +53,16 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windo
 | **Strict Bring-Up Probe** | `Test-Z8.ps1`<br>`tools/z8_bringup.py` | Runs bounded boot checks and halts immediately on any unmodeled MMIO register access. | Optional bootstrap/bus/serial/NAND fixtures are explicit test assumptions, not proof of bare-metal boot. |
 | **Single-Shot NEF Capture** | `tools/z8_capture_probe.py`<br>`tools/z8_export_nefs.py` | Captures a full-resolution `8280×5520` 14-bit `.NEF` (uncompressed/packed14 or opt-in `F0` lossless14) to a virtual exFAT card and verifies decoded pixels via LibRaw. | Single post-trigger frame only; **RAW pre-release burst capture is not yet complete**. `F0` uses an upstream functional encoder (`HE`/`HE*` unsupported). |
 | **C32 / C64 Picture Control Slots** | `tools/z8_slots_acceptance.py` | Expands custom Picture Control slots to **32 or 64** for both Photo and Video (`C-1`–`C-64`), including `.NP3` import, menu selection, virtual NAND save, and cold-boot restore. | Runs on a derived QEMU `MAIN` image; not enabled by default in `Start-Z8.ps1`. |
-| **`V71.7-r7` Whole-Guest Firmware & 5-Plugin Verification** | Local `V71.7-r7` `MAIN` + virtual exFAT `FENESTRA/` card | Verifies clean 7-row `Fenestra`, all 5 trilingual `.wlm` plugins (`filmsim`, `livephoto`, `lut`, `slotcard`, `portrait`), Photo Menu Row 47 streaming `.cube` 3D LUT + 528 KiB L2 baked LUT + Movie `pool_suspend` (`0 B`) + reboot restore/clear (`#19-r7` 14/14 PASS, `#20-r7` 13/13 PASS), XM6 fallback & self-test UI, `0-diff` `.NEF`, and EVF Pool #6 DRAM layout. | Requires a locally built Fenestra `V71.7-r7` `MAIN` & card assets (not shipped here). QEMU models `1024×682` LCD only (no physical `1280×960` EVF panel or physical XM6 silicon); `V71.7-r7` is **`physical_camera_verified = false`**. |
+| **`V71.7-r17` Whole-Guest Firmware & 5-Plugin Verification** | Local `V71.7-r17` `MAIN` + virtual exFAT `FENESTRA/` card | Verifies clean 7-row `Fenestra`, all 5 trilingual `.wlm` plugins (`filmsim`, `livephoto`, `lut`, `slotcard`, `portrait`), Photo Menu Row 47 streaming `.cube` 3D LUT + 528 KiB L2 baked LUT + Movie `pool_suspend` (`0 B`) + physical power-switch OFF→ON / `ev=15` wake (`#19-r17` 14/14, `#20-r17` 17/17 PASS), 3-shot overlapping Model 2A Live burst + `LIVE_BUSY` HUD (`#21-r17` 41/41 PASS), XM6 fallback & self-test UI, `0-diff` `.NEF`, and EVF Pool #6 DRAM layout. | Requires a locally built Fenestra `V71.7-r17` `MAIN` & card assets (not shipped here). QEMU models `1024×682` LCD only (no physical `1280×960` EVF panel or physical XM6 silicon); `V71.7-r17` is **`physical_camera_verified = false`**. |
 | **Portrait HUD, EVF & Lab Overlays** | `experiments/20261114/`<br>`experiments/20261111/` | Archived overlays for vertical video OSD + histogram alignment, Wave5 H.264/HEVC + Live audio models, CFexpress hotplug harnesses, and native EXMCU wake paths. | Stored as separate source overlays/patches; **not** automatically applied by the default `tools/build.py` build. |
 
 > Looking for the camera-side **Fenestra Z8 framework, `.wlm` SDK, 5-plugin sources, `from-stock` (`v36`) / `V62` archives, and camera user manual**? See the companion repository: **[fenestra-z8](https://github.com/YCX81/fenestra-z8)**. For this emulator's full workflow and `V71.7-r7` menu/verification reference, see **[Detailed Feature & V71.7-r7 Emulation Reference (EN)](docs/features-and-usage.md)** · **[V71.7-r7 详细功能与仿真验证手册 (简体中文)](docs/features-and-usage.zh-CN.md)**.
 
 ---
 
-## `V71.7-r7` Whole-Guest Firmware & 5-Plugin Verification (`fenestra-z8` Integration)
+## `V71.7-r17` Whole-Guest Firmware & 5-Plugin Verification (`fenestra-z8` Integration)
 
-Alongside stock Nikon Z8 `C3.11` bring-up, `z8-qemu` serves as the whole-guest automated verification bench for the companion **Fenestra Z8 `V71.7-r7`** (`Z8-v71.7r7-LutPreview-362ee2a5`, internal `04.06.p0`, Bootguard Build ID `0x8394568f`) integrated firmware line.
+Alongside stock Nikon Z8 `C3.11` bring-up, `z8-qemu` serves as the whole-guest automated verification bench for the companion **Fenestra Z8 `V71.7-r17`** (`Z8-v71.7r17-LutPreview-9be010ef`, internal `04.06.p0`, Bootguard Build ID `0x03492697`) integrated firmware line.
 
 ### 1. Whole-Guest Virtual exFAT Card Layout (7 Shipping Files)
 
@@ -90,21 +90,23 @@ Alongside stock Nikon Z8 `C3.11` bring-up, `z8-qemu` serves as the whole-guest a
 └── LIVEDATA/<folder>/DSC_xxxx.{MAN,LVP}
 ```
 
-### 2. What `V71.7-r7` Verifies Across Automated & Whole-Guest Suites
+### 2. What `V71.7-r17` Verifies Across Automated & Whole-Guest Suites
 
-- **Real-Time 3D LUT Preview (Photo Menu Row 47 + `lut.wlm`)**:
-  - Verifies native Photo Shooting Menu Row 47 (`Select LUT` / `选择 LUT`), 23-row paginated category & `.cube` browsing, `V71.7-r7` **528 KiB L2-resident pre-baked `64×64×33` YCbCr 3D LUT** (`0 B` heap growth, Class `0x24` frozen at `0xE8C000`), Layer 0 live preview, 45.4MP JPEG grading with `0-diff` `.NEF`, Movie-mode `pool_suspend` (`0 B` RAM), and cold-reboot restore/clear (`#20-r7`: **13/13 PASS**, `z8_unk = 0`, `panic = 0`).
-- **EXPEED 7 CEVA-XM6 Hardware DSP & `V71.7-r7` Fluency Root-Fixes**:
-  - Verifies CEVA-XM6 `Slot 39/40/41` coexistence (`51/51` `dcli.exe` PASS, `0-diff`), `0-Q-Spill` static audit (`1,114` linked functions, `0` Q-spills), Host ASan+UBSan (`lut_core` 8/8, `xm6_bridge` 9/9, `layer0` 9/9, `photo_menu` 6/6), and 6 ARM64/Unicorn suites covering XM6 bridge de-contention (16 ms pre-lock/mailbox split + hoisted IOMMU/D-Cache), reverse single-pass `Layer 0 → Live` sharing (`FS_TB_GRADED_READY`), and post-shutter 45.4MP still deferral (`1.65 s` cap).
-- **NFP `v0.5.1`-Compatible Offline Builder (CLI Toolkit + macOS App)**: Companion repository [`YCX81/fenestra-z8`](https://github.com/YCX81/fenestra-z8) (`research/z8-live/nfp-builder/` and [Release `v71.7-r7`](https://github.com/YCX81/fenestra-z8/releases/tag/v71.7-r7)) now ships an upstream NFP `v0.5.1`-compatible **CLI toolkit** (`NikonFirmwarePatch-v71.7-r7-toolkit.zip`) and **Apple Silicon macOS App** (`NikonFirmwarePatch-v71.7-r7-macOS.dmg` / `Z8 Patch Builder`) that build and independently verify both all 15 byte-identical upstream NFP combinations and the full `V71.7-r7` (`live-filmsim` + open-source `FENESTRA/`) suite directly from stock `Z_8_0311.bin` (17/17 Swift + CLI integration tests PASS).
-- **Clean 7-Row `Fenestra`, All 5 Trilingual `.wlm` Plugins & Native `Debug Settings` Subpages**:
-  - Verifies `#19-r7` (**14/14 PASS**, `z8_unk = 0`, `panic = 0`) across `filmsim.wlm`, `livephoto.wlm`, `lut.wlm`, `slotcard.wlm`, and `portrait.wlm` (`0` missing SC/TC glyphs across all 5 plugins), live `SLOTS_LANG_GET` (op `15`) switching, XM6 self-test/fallback UX, and dual-slot config persistence.
+- **Real-Time 3D LUT Preview, Standby/Wake & Power-Switch Hardening (`#20-r17`: 17/17 PASS)**:
+  - Verifies native Photo Shooting Menu Row 47 (`Select LUT` / `选择 LUT`), 23-row paginated category & `.cube` browsing, **528 KiB L2-resident pre-baked `64×64×33` YCbCr 3D LUT**, Layer 0 live preview, 45.4MP JPEG grading with `0-diff` `.NEF`, Movie-mode `pool_suspend` (`0 B` RAM), cold-reboot restore/clear, and physical power-switch OFF→ON + `ev=15` wake recovery (`z8_unk = 0`, `panic = 0`).
+- **Continuous Model 2A Live Photo & `LIVE_BUSY` HUD (`#21-r17`: 41/41 PASS)**:
+  - Verifies 3-shot overlapping continuous Live Photo bursts on the 24 MiB L1 ring buffer, JPG pairing ticket de-duplication, EVF/LCD `◎LIVE` icon attachment, and `LIVE_BUSY` (`0xc03→0xc07→0xc03`) state transitions (`z8_unk = 0`, `panic = 0`).
+- **Fused EXPEED 7 CEVA-XM6 DSP & Offline Suites**:
+  - Verifies fused Grain+LBUF Dual-DMA + HDF coexistence (`57/57` `dcli.exe` PASS, `0-diff`), `0-Q-Spill` static audit (`1,549` linked functions, `0` Q-spills), Host ASan+UBSan (`72/72` PASS), and `11/11` ARM64/Unicorn suites (incl. `r17_fixes_arm` `36/36`).
+- **NFP `v0.5.1`-Compatible Offline Builder (CLI Toolkit + macOS App)**: Companion repository [`YCX81/fenestra-z8`](https://github.com/YCX81/fenestra-z8) (`research/z8-live/nfp-builder/` and [Tag `v71.7-r17`](https://github.com/YCX81/fenestra-z8/releases/tag/v71.7-r17)) provides an upstream NFP `v0.5.1`-compatible **CLI toolkit** and **Apple Silicon macOS App** (`Z8 Patch Builder`) supporting both all 15 byte-identical upstream NFP combinations and the full `V71.7-r17` (`live-filmsim` + open-source `FENESTRA/`) overlay directly from stock `Z_8_0311.bin`.
+- **Clean 7-Row `Fenestra`, All 5 Trilingual `.wlm` Plugins & Native `Debug Settings` Subpages (`#19-r17`: 14/14 PASS)**:
+  - Verifies `filmsim.wlm`, `livephoto.wlm`, `lut.wlm`, `slotcard.wlm`, and `portrait.wlm` (`0` missing SC/TC glyphs across all 5 plugins), live `SLOTS_LANG_GET` (op `15`) switching, XM6 self-test/fallback UX, and dual-slot config persistence (`z8_unk = 0`, `panic = 0`).
 
 > [!WARNING]
-> **Strict QEMU vs. Physical Z8 Verification Boundaries (`physical_camera_verified = false` for `V71.7-r7`)**
+> **Strict QEMU vs. Physical Z8 Verification Boundaries (`physical_camera_verified = false` for `V71.7-r17`)**
 > - **LCD Scanout Only (`1024×682`) & No Physical XM6 Silicon**: QEMU's `engine1548_scanout` models the `1024×682` LCD panel only (no physical `1280×960` EVF OLED/eye-sensor) and exercises XM6 graceful ARM NEON fallback rather than real EXPEED 7 CEVA-XM6 silicon.
 > - **Synthetic ~24 fps Input & Synchronous Wave5**: Simulated Live View runs at ~24 fps on synthetic color bars and Wave5 completes synchronously (`avg_wait = 0`). Real EVF/LCD fps, physical XM6 fallback rate, DDR contention, and post-shutter Live `.MOV` cadence **must** be verified on a real Nikon Z8.
-> - **Physical Camera Status**: Prior `V71.1–V71.6` physical Z8 profiling drove the four `r7` root-fixes. **`V71.7-r7` (`362ee2a5`, `0x8394568f`) is explicitly marked `physical_camera_verified = false` until flashed and verified on a real Z8 body.**
+> - **Physical Camera Status**: Prior `V71.1–V71.7-r16` physical Z8 profiling drove all `r8`–`r17` root-fixes. **`V71.7-r17` (`9be010ef`, `0x03492697`) is explicitly marked `physical_camera_verified = false` until final field sign-off on a real Z8 body.**
 
 ---
 

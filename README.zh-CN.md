@@ -6,7 +6,7 @@
 
 `z8-qemu` 是面向 **Nikon Z8（固件版本 C3.11）** 的实验性硬件模拟器（机器名 `nikon-z8-bringup`），基于 [WonderLantern/z9-qemu](https://github.com/WonderLantern/z9-qemu) 移植并固定使用上游 QEMU `10.2.4`。
 
-你可以在电脑（Linux 或 Windows WSL2）上直接启动提取出的 Z8 原厂 `MAIN` 固件，在浏览器里操作相机菜单、查看模拟实时取景画面、将单张 14-bit RAW（`.NEF`）照片写入虚拟存储卡，并在不接触真机的前提下整机仿真验证 **Fenestra `V71.7-r7`（`Z8-v71.7r7-LutPreview-362ee2a5`，内部 `04.06.p0`，Bootguard `0x8394568f`）** 全生态——包括原厂照片拍摄菜单第 47 项实时 3D LUT 预览、528 KiB L2 预烘焙 YCbCr LUT、EXPEED 7 CEVA-XM6 硬件 DSP 诊断与回退、纯净 7 行 `Fenestra` 及全部 5 款内置三语 `.wlm` 插件（`filmsim`、`livephoto`、`lut`、`slotcard`、`portrait`）。
+你可以在电脑（Linux 或 Windows WSL2）上直接启动提取出的 Z8 原厂 `MAIN` 固件，在浏览器里操作相机菜单、查看模拟实时取景画面、将单张 14-bit RAW（`.NEF`）照片写入虚拟存储卡，并在不接触真机的前提下整机仿真验证 **Fenestra `V71.7-r17`（`Z8-v71.7r17-LutPreview-9be010ef`，内部 `04.06.p0`，Bootguard `0x03492697`）** 全生态——包括原厂照片拍摄菜单第 47 项实时 3D LUT 预览、连续 Model 2A 实况连拍、息屏/唤醒与物理电源拨杆恢复、EXPEED 7 CEVA-XM6 硬件 DSP 诊断与回退、纯净 7 行 `Fenestra` 及全部 5 款内置三语 `.wlm` 插件（`filmsim`、`livephoto`、`lut`、`slotcard`、`portrait`）。
 
 > [!IMPORTANT]
 > **仅供电脑端仿真研究——严禁将派生文件刷入真机**
@@ -26,7 +26,7 @@
 | **原厂照片拍摄菜单** | **C64 自定义优化校准槽位扩容** |
 | ![照片拍摄菜单](docs/images/menu-photo.png) | ![C64 优化校准槽位](docs/images/c64-slot-list.png) |
 
-### `V71.7-r7` 整机仿真验证（`#19-r7` 14/14 PASS & `#20-r7` 13/13 PASS）
+### `V71.7-r17` 整机仿真验证（`#19-r17` 14/14、`#20-r17` 17/17 & `#21-r17` 41/41 PASS）
 
 | 纯净 7 行 `Fenestra` 主菜单 | `插件管理`（全部 5 款内置 `.wlm` 插件） |
 | :---: | :---: |
@@ -51,7 +51,7 @@
 | 功能模块 | 启动入口 | 目前能做什么 | 当前限制说明 |
 | :--- | :--- | :--- | :--- |
 | **浏览器菜单与模拟取景** | `Start-Z8.ps1`（Windows）<br>`tools/z8_run.py`（Linux/WSL） | 启动原厂 C3.11 进入模拟彩条取景；网页按钮触发 `MENU` 进入菜单、半按快门返回取景；支持无界面自动往返测试。 | 依赖宿主侧虚拟 MCU 与合成 Bayer 图像，并非还原真实 CMOS/ISP 硬件画质。 |
-| **`V71.7-r7` 整机仿真与 5 插件验证** | 虚拟 exFAT 卡 + 整机 `MAIN`<br>（配套 [`fenestra-z8`](https://github.com/YCX81/fenestra-z8)） | 整机验证纯净 7 行 `Fenestra`、全部 5 款三语 `.wlm` 插件（`filmsim`/`livephoto`/`lut`/`slotcard`/`portrait`）、照片菜单第 47 项流式 `.cube` LUT + 528 KiB 预烘焙 LUT + Movie `0 B` 挂起 + 重启恢复/清除（`#19-r7` 14/14、`#20-r7` 13/13 PASS）、XM6 自检/回退、`0-diff` `.NEF` 与 EVF Pool #6 内存边界。 | 仓库不分发集成固件、`ZF_GRAIN.BIN` 或密钥；QEMU 仅建模 `1024×682` LCD 且无物理 XM6 硅片；`V71.7-r7` 标记为 **`physical_camera_verified = false`**。 |
+| **`V71.7-r17` 整机仿真与 5 插件验证** | 虚拟 exFAT 卡 + 整机 `MAIN`<br>（配套 [`fenestra-z8`](https://github.com/YCX81/fenestra-z8)） | 整机验证纯净 7 行 `Fenestra`、全部 5 款三语 `.wlm` 插件、照片菜单第 47 项流式 `.cube` LUT + Movie `0 B` 挂起 + 物理电源拨杆 OFF→ON 与 `ev=15` 唤醒（`#19-r17` 14/14、`#20-r17` 17/17 PASS）、3 并发重叠实况连拍与 `LIVE_BUSY` 图标（`#21-r17` 41/41 PASS）、XM6 自检/回退、`0-diff` `.NEF` 与 EVF Pool #6 内存边界。 | 仓库不分发集成固件、`ZF_GRAIN.BIN` 或密钥；QEMU 仅建模 `1024×682` LCD 且无物理 XM6 硅片；`V71.7-r17` 标记为 **`physical_camera_verified = false`**。 |
 | **严格启动硬件探针** | `Test-Z8.ps1`<br>`tools/z8_bringup.py` | 检查固件冷启动进度，一旦访问未建模的硬件寄存器（未知 MMIO）立即停机报错。 | 可选开启的 bootstrap/bus/serial/NAND 参数仅作测试假设，不代表裸机已完整驱动。 |
 | **单张拍照与 NEF 导出** | `tools/z8_capture_probe.py`<br>`tools/z8_export_nefs.py` | 在虚拟 exFAT 卡上拍摄导出全尺寸 `8280×5520` 14-bit `.NEF`（packed14 或手动开启 `F0` 无损压缩），并用 LibRaw 逐像素比对内存快照。 | 仅支持快门触发后单张拍摄，**RAW 预拍摄尚未完成**；不含尼康 `HE`/`HE*` 压缩微码。 |
 | **C32 / C64 优化校准槽位** | `tools/z8_slots_acceptance.py` | 将照片与视频自定义优化校准槽位从 9 个扩充至 **32 或 64 个**（`C-1`–`C-64`），支持 `.NP3` 导入、菜单选择、虚拟 NAND 保存与冷重启恢复。 | 运行于派生 `MAIN` 镜像；默认 `Start-Z8.ps1` 不自动开启。 |
@@ -59,20 +59,21 @@
 
 ---
 
-## `V71.7-r7` 整机仿真验证要点（配套 `fenestra-z8`）
+## `V71.7-r17` 整机仿真验证要点（配套 `fenestra-z8`）
 
-在最新一轮联合验收中，`z8-qemu` 整机引导基于 Z8 `C3.11`（内部标识 `04.06.p0`、Bootguard Build ID `0x8394568f`）的 **`V71.7-r7`（`Z8-v71.7r7-LutPreview-362ee2a5`）** 固件与 7 文件虚拟 exFAT 存储卡：
+在最新一轮联合验收中，`z8-qemu` 整机引导基于 Z8 `C3.11`（内部标识 `04.06.p0`、Bootguard Build ID `0x03492697`）的 **`V71.7-r17`（`Z8-v71.7r17-LutPreview-9be010ef`）** 固件与 7 文件虚拟 exFAT 存储卡：
 
 - **虚拟 exFAT 卡 7 个核心交付文件**：`STARTUP-Z8.0`（`64 B`）、`filmsim.wlm`（`32,540 B`）、`livephoto.wlm`（`15,860 B`）、`lut.wlm`（`15,624 B`）、`slotcard.wlm`（`56,552 B`）、`portrait.wlm`（`7,348 B`）、`ZF_GRAIN.BIN`（`27,588 B`，用户自备），外加可选 `FENESTRA/LUTS/<分类>/*.cube` 或 `FENESTRA/*.cube`。
-- **`#19-r7`（14/14 PASS，`z8_unk = 0`，`panic = 0`）**：核验纯净 7 行 `Fenestra`、全部 5 款三语 `.wlm` 插件（0 缺字）及统一 `调试设置` 子页、XM6 自检/持久化/优雅回退 ARM NEON。
-- **`#20-r7`（13/13 PASS，`z8_unk = 0`，`panic = 0`）**：核验照片拍摄菜单第 47 项流式 `.cube` LUT 浏览与加载、Layer 0 **528 KiB L2 预烘焙 `64×64×33` YCbCr LUT**（零堆增长，Class `0x24` 冻结于 `0xE8C000`）、45.4MP JPEG 调色 + `0-diff` `.NEF`、视频模式 `pool_suspend`（`0 B`）以及冷重启自动恢复与清除。
-- **配套离线构建器（NFP `v0.5.1` 兼容 CLI + macOS App）**：配套仓库 [`YCX81/fenestra-z8`](https://github.com/YCX81/fenestra-z8) 的 `research/z8-live/nfp-builder/` 与 [`v71.7-r7` Release](https://github.com/YCX81/fenestra-z8/releases/tag/v71.7-r7) 现已提供兼容上游 NFP `v0.5.1` 的离线 **CLI 工具包**（`NikonFirmwarePatch-v71.7-r7-toolkit.zip`）与 **Apple 芯片 macOS App**（`NikonFirmwarePatch-v71.7-r7-macOS.dmg` / `Z8 Patch Builder`），可直接基于原厂 `Z_8_0311.bin` 构建上游 15 种组合或完整 `V71.7-r7`（`live-filmsim` + 开源 `FENESTRA/`）并自动完成独立核验（17/17 端到端集成测试通过）。
-- **配套离线验证**：CEVA-XM6 `dcli.exe` 51/51 PASS（`0-diff`）、0-Q-Spill 1,114 函数 0 spill、Host ASan+UBSan 全套及 6 套 ARM64/Unicorn 套件全通过（覆盖 `r7` 四项流畅度根修：XM6 锁前去竞争、反向 `Layer 0 → Live` 单通道共享、528 KiB 烘焙 LUT 与快门后 45MP 顺延）。
+- **`#19-r17`（14/14 PASS，`z8_unk = 0`，`panic = 0`）**：核验纯净 7 行 `Fenestra`、全部 5 款三语 `.wlm` 插件（0 缺字）及统一 `调试设置` 子页、XM6 自检/持久化/优雅回退 ARM NEON。
+- **`#20-r17`（17/17 PASS，`z8_unk = 0`，`panic = 0`）**：核验照片拍摄菜单第 47 项流式 `.cube` LUT、Layer 0 528 KiB 预烘焙 LUT、45.4MP JPEG 调色 + `0-diff` `.NEF`、视频模式 `pool_suspend`（`0 B`）、冷重启自动恢复，以及物理电源拨杆 OFF→ON 与 `ev=15` 唤醒。
+- **`#21-r17`（41/41 PASS，`z8_unk = 0`，`panic = 0`）**：核验 24 MiB L1 环形缓冲上的 3 并发重叠连续实况连拍（Model 2A）、JPG 配对票据去重、EVF/LCD 顶栏 `◎LIVE` 图标挂载及 `LIVE_BUSY`（`0xc03→0xc07→0xc03`）状态转换。
+- **配套离线构建器（NFP `v0.5.1` 兼容 CLI + macOS App）**：配套仓库 [`YCX81/fenestra-z8`](https://github.com/YCX81/fenestra-z8) 的 `research/z8-live/nfp-builder/` 与 [`v71.7-r17` Tag](https://github.com/YCX81/fenestra-z8/releases/tag/v71.7-r17) 提供兼容上游 NFP `v0.5.1` 的离线 **CLI 工具包**与 **Apple 芯片 macOS App**（`Z8 Patch Builder`），可直接基于原厂 `Z_8_0311.bin` 构建上游 15 种组合或完整 `V71.7-r17`（`live-filmsim` + 开源 `FENESTRA/`）并通过 `verify.py` 逐字节核验。
+- **配套离线验证**：CEVA-XM6 `dcli.exe` 57/57 PASS（`0-diff`）、0-Q-Spill 1,549 函数 0 spill、Host ASan+UBSan 72/72 PASS 及 11/11 套 ARM64/Unicorn 套件全通过（含 `r17_fixes_arm` 36/36）。
 
 > [!WARNING]
-> **QEMU 仿真边界与实机验收状态（`V71.7-r7`：`physical_camera_verified = false`）**
+> **QEMU 仿真边界与实机验收状态（`V71.7-r17`：`physical_camera_verified = false`）**
 > 1. `z8-qemu` 仅建模 **`1024×682` LCD** 扫描输出（无物理 `1280×960` EVF 面板及物理 CEVA-XM6 硅片），模拟取景约 24 fps 静态彩条且 Wave5 同步完成（`avg_wait = 0`）。
-> 2. `V71.1–V71.6` 实体 Nikon Z8 的实拍与 USB 取证驱动了 `r7` 四项根修；**`V71.7-r7`（`362ee2a5`）在真机刷写复测 EVF/背屏帧率、XM6 回退率与实拍 Live `.MOV` 帧率前，明确标记为 `physical_camera_verified = false`**。
+> 2. `V71.1–V71.7-r16` 实体 Nikon Z8 的实拍与 USB 取证驱动了 `r8`–`r17` 全部根修；**`V71.7-r17`（`9be010ef`）在最终真机实测签收前，明确标记为 `physical_camera_verified = false`**。
 
 ---
 
