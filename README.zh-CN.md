@@ -6,7 +6,9 @@
 
 `z8-qemu` 是面向 **Nikon Z8（固件版本 C3.11）** 的实验性硬件模拟器（机器名 `nikon-z8-bringup`），基于 [WonderLantern/z9-qemu](https://github.com/WonderLantern/z9-qemu) 移植并固定使用上游 QEMU `10.2.4`。
 
-你可以在电脑（Linux 或 Windows WSL2）上直接启动提取出的 Z8 原厂 `MAIN` 固件，在浏览器里操作相机菜单、查看模拟实时取景画面、将单张 14-bit RAW（`.NEF`）照片写入虚拟存储卡，并在不接触真机的前提下整机仿真验证 **Fenestra `V71.7-r17`（`Z8-v71.7r17-LutPreview-9be010ef`，内部 `04.06.p0`，Bootguard `0x03492697`）** 全生态——包括原厂照片拍摄菜单第 47 项实时 3D LUT 预览、连续 Model 2A 实况连拍、息屏/唤醒与物理电源拨杆恢复、EXPEED 7 CEVA-XM6 硬件 DSP 诊断与回退、纯净 7 行 `Fenestra` 及全部 5 款内置三语 `.wlm` 插件（`filmsim`、`livephoto`、`lut`、`slotcard`、`portrait`）。
+你可以在电脑（Linux 或 Windows WSL2）上直接启动提取出的 Z8 原厂 `MAIN` 固件，在浏览器里操作相机菜单、查看模拟实时取景画面、将单张 14-bit RAW（`.NEF`）照片写入虚拟存储卡，并在不接触真机的前提下整机仿真验证配套仓库 [`fenestra-z8`](https://github.com/YCX81/fenestra-z8) 的最新两条固件演进线：
+- **【最新 · 已实机验证】`V71.7-r25` 无 Fenestra 纯净 EL1 版（`Z_8_0410.bin`，显示 `C 4.10`，内部 `04.10.p0`，Build ID `0xd5be0a7a`，MAIN `6bf348f2`）**：已通过 5 套全系统 QEMU 回归 + 本地单会话 E2E 全链路验收（Suite 1 菜单/持久化/待机唤醒/安全旁路 `28/28`、Suite 2A/2B 实况与胶片模拟 `DCIM/100LIVE_` Apple UUID 校验、Suite 3 原生 EX MCU EVF `9/9`、Suite 4 断电损坏 `PAIRQ.BIN` 回退 `.BAK` 续传 `9/9`、本地单会话 Live → PLAY → REC E2E；`z8_unk = 0`, `z9_unk = 0`, `panics = 0`）。
+- **Fenestra 5 插件 SDK 版 `V71.7-r17`（`Z8-v71.7r17-LutPreview-9be010ef`，内部 `04.06.p0`，Bootguard `0x03492697`）**：完整验证原厂照片菜单第 47 项实时 3D LUT、连续 Model 2A 实况连拍、息屏/唤醒与物理电源拨杆恢复、EXPEED 7 CEVA-XM6 自检与回退、纯净 7 行 `Fenestra` 及全部 5 款三语 `.wlm` 插件（`#19-r17` 14/14、`#20-r17` 17/17、`#21-r17` 41/41 PASS）。
 
 > [!IMPORTANT]
 > **仅供电脑端仿真研究——严禁将派生文件刷入真机**
@@ -59,9 +61,20 @@
 
 ---
 
-## `V71.7-r17` 整机仿真验证要点（配套 `fenestra-z8`）
+## `V71.7-r25`（无 Fenestra 纯净版）与 `V71.7-r17` 整机仿真验证要点（配套 `fenestra-z8`）
 
-在最新一轮联合验收中，`z8-qemu` 整机引导基于 Z8 `C3.11`（内部标识 `04.06.p0`、Bootguard Build ID `0x03492697`）的 **`V71.7-r17`（`Z8-v71.7r17-LutPreview-9be010ef`）** 固件与 7 文件虚拟 exFAT 存储卡：
+### 1. 最新 `V71.7-r25` 无 Fenestra 纯净 EL1 版 5 套全系统 QEMU + 本地 Lab E2E（`Z_8_0410.bin`，`0xd5be0a7a`，`6bf348f2`）
+
+- **Suite 1（菜单 / 持久化 / 待机唤醒 / 安全旁路）**：**`28/28 PASS`**（`z8_unk = 0`、`z9_unk = 0`、`panics = 0`）— 核验设定菜单第 0 项原生 Page `0x5D5`「Z8 扩展设置」、所有双槽 `.CFG` 持久化、无卡与 `SAFE.FLAG` 0 字节安全旁路及待机唤醒。
+- **Suite 2A / 2B（实况照片 + 胶片模拟 HDF/Zf 颗粒冷启实拍）**：**`PASS`** — 核验 `display_status = 0xC03`（`◎ LIVE` 亮白就绪）、主卡 `DCIM/100LIVE_/DSC_0001.MOV + .JPG` Apple UUID 一致、`LIVEDATA/100NCZ_8/DSC_0001.MAN` 生成，以及冷启 45.4MP 胶片模拟 + 实况联动（`photos_completed = 1`、`live_applied = 479`、`tx = 1`、`err = 0`）。
+- **Suite 3（原生 EX MCU EVF 切换：LCD → EVF → LCD）**：**`9/9 PASS`**（`z8_unk = 0`、`z9_unk = 0`、`panics = 0`）。
+- **Suite 4（断电残留脏文件 + 损坏 `PAIRQ.BIN` 回退 `.BAK` 开机静默续传）**：**`9/9 PASS`**（即使实况处于关闭态、`0 B` Class `0x24`，开机自动恢复拷图 `copies = 1`、`err = 0` 并自动清零 `PAIRQ`）。
+- **本地交互式 Lab 单会话 E2E**：**`PASS`** — 单会话完整跑通 `C 4.10`（`0xd5be0a7a`）菜单开实况 → 12/12 `◎ LIVE` 亮白 → 快门 `DSC_0001`（`hvc1+lpcm` + Apple UUID 匹配）→ 同会话 `PLAY` 回放 Page `0x552` `◎ LIVE` 徽标 → 按 `REC` 键 Page `0x56c` 播放实况全链路。
+- **实体相机验收状态**：`V71.7-r25`（`Z_8_0410.bin`，`C 4.10`）已在作者实体 Nikon Z8 完成刷机与实机验证（**`physical_camera_verified = true`**）；配套离线构建器 `fenestra-z8/research/z8-live/nfp-builder/`（CLI + macOS App `Z8 Patch Builder`）现已同时支持 `live-filmsim-nofenestra`（`V71.7-r25`）、`live-filmsim`（`V71.7-r17`）及上游 NFP `v0.5.1`。
+
+### 2. Fenestra 5 插件 SDK 版 `V71.7-r17` 整机仿真验证（`Z8-v71.7r17-LutPreview-9be010ef`，`0x03492697`）
+
+在 Fenestra 5 插件路线的联合验收中，`z8-qemu` 整机引导基于 Z8 `C3.11`（内部标识 `04.06.p0`、Bootguard Build ID `0x03492697`）的 **`V71.7-r17`（`Z8-v71.7r17-LutPreview-9be010ef`）** 固件与 7 文件虚拟 exFAT 存储卡：
 
 - **虚拟 exFAT 卡 7 个核心交付文件**：`STARTUP-Z8.0`（`64 B`）、`filmsim.wlm`（`32,540 B`）、`livephoto.wlm`（`15,860 B`）、`lut.wlm`（`15,624 B`）、`slotcard.wlm`（`56,552 B`）、`portrait.wlm`（`7,348 B`）、`ZF_GRAIN.BIN`（`27,588 B`，用户自备），外加可选 `FENESTRA/LUTS/<分类>/*.cube` 或 `FENESTRA/*.cube`。
 - **`#19-r17`（14/14 PASS，`z8_unk = 0`，`panic = 0`）**：核验纯净 7 行 `Fenestra`、全部 5 款三语 `.wlm` 插件（0 缺字）及统一 `调试设置` 子页、XM6 自检/持久化/优雅回退 ARM NEON。

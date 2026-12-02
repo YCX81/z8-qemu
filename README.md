@@ -4,7 +4,9 @@
 
 `z8-qemu` is an experimental QEMU-based hardware emulator for **Nikon Z8 firmware C3.11** (machine `nikon-z8-bringup`), adapted from [WonderLantern/z9-qemu](https://github.com/WonderLantern/z9-qemu) and pinned to upstream QEMU `10.2.4`.
 
-It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windows WSL2 host, navigate native camera menus in your browser, test synthetic Live View rendering, capture single-shot RAW (`.NEF`) files onto a virtual CFexpress card, run C32/C64 Picture Control NAND experiments, and perform **whole-guest emulation & automated verification of integrated Fenestra Z8 `V71.7-r17` (`Z8-v71.7r17-LutPreview-9be010ef`, internal `04.06.p0`, Bootguard `0x03492697`) firmware, native Photo Shooting Menu 3D LUT preview, continuous Model 2A Live Photo, standby/wake hardening, EXPEED 7 CEVA-XM6 DSP diagnostics, and all 5 `.wlm` plugins** without touching physical hardware.
+It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windows WSL2 host, navigate native camera menus in your browser, test synthetic Live View rendering, capture single-shot RAW (`.NEF`) files onto a virtual CFexpress card, run C32/C64 Picture Control NAND experiments, and perform **whole-guest emulation & automated verification** for both companion [`fenestra-z8`](https://github.com/YCX81/fenestra-z8) tracks without touching physical hardware:
+- **[Latest · Physically Camera-Verified] `V71.7-r25` No-Fenestra Pure EL1 (`Z_8_0410.bin`, `C 4.10`, `04.10.p0`, Build ID `0xd5be0a7a`, MAIN `6bf348f2`)**: Passes all 5 whole-guest QEMU suites + Local Lab single-session E2E (Suite 1 Menu/Persistence/Standby/Safe-Bypass `28/28`, Suite 2A/2B Live Photo + FilmSim `DCIM/100LIVE_` Apple UUID match, Suite 3 Native EX MCU EVF `9/9`, Suite 4 Corrupt `PAIRQ.BIN` `.BAK` Power-Loss Resume `9/9`, Local Lab Live → PLAY → REC E2E; `z8_unk = 0`, `z9_unk = 0`, `panics = 0`).
+- **Fenestra 5-Plugin SDK Edition `V71.7-r17` (`Z8-v71.7r17-LutPreview-9be010ef`, `04.06.p0`, Bootguard `0x03492697`)**: Verifies native Photo Shooting Menu 3D LUT preview, continuous Model 2A Live Photo, standby/wake hardening, EXPEED 7 CEVA-XM6 DSP diagnostics, and all 5 `.wlm` plugins (`#19-r17` 14/14, `#20-r17` 17/17, `#21-r17` 41/41 PASS).
 
 > [!IMPORTANT]
 > **Emulator Only — Never Flash Derived Files to a Camera**
@@ -60,11 +62,18 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windo
 
 ---
 
-## `V71.7-r17` Whole-Guest Firmware & 5-Plugin Verification (`fenestra-z8` Integration)
+## `V71.7-r25` (No-Fenestra Pure EL1) & `V71.7-r17` Whole-Guest Verification (`fenestra-z8` Integration)
 
-Alongside stock Nikon Z8 `C3.11` bring-up, `z8-qemu` serves as the whole-guest automated verification bench for the companion **Fenestra Z8 `V71.7-r17`** (`Z8-v71.7r17-LutPreview-9be010ef`, internal `04.06.p0`, Bootguard Build ID `0x03492697`) integrated firmware line.
+### 0. Latest `V71.7-r25` No-Fenestra Pure EL1 5-Suite QEMU + Local Lab E2E (`Z_8_0410.bin`, `0xd5be0a7a`, `6bf348f2`)
 
-### 1. Whole-Guest Virtual exFAT Card Layout (7 Shipping Files)
+- **Suite 1 (Menu / Dual-Slot Persistence / Standby Wake / Safe Bypass)**: **`28/28 PASS`** (`z8_unk = 0`, `z9_unk = 0`, `panics = 0`) — verifies Setup Menu Row 0 native Page `0x5D5` (`Z8 Extensions`), dual-slot `.CFG` persistence, `No Card` & `SAFE.FLAG` `0 B` Safe Bypass, and standby/wake cycles.
+- **Suite 2A / 2B (Live Photo + Cold-Boot FilmSim HDF/Zf Grain Capture)**: **`PASS`** — verifies `display_status = 0xC03` (`◎ LIVE` bright white ready), `DCIM/100LIVE_/DSC_0001.MOV + .JPG` Apple Content Identifier UUID match, `LIVEDATA/100NCZ_8/DSC_0001.MAN`, and cold-boot 45.4MP FilmSim + Live Link (`photos_completed = 1`, `live_applied = 479`, `tx = 1`, `err = 0`).
+- **Suite 3 (Native EX MCU EVF Switching: LCD → EVF → LCD)**: **`9/9 PASS`** (`z8_unk = 0`, `z9_unk = 0`, `panics = 0`).
+- **Suite 4 (Power-Loss Dirty Residue + Corrupt `PAIRQ.BIN` `.BAK` Fallback Resume)**: **`9/9 PASS`** — resumes background `100LIVE_` `.JPG` pairing cleanly on next boot even with Live Photo Off (`0 B` Class `0x24`, `copies = 1`, `err = 0`, `PAIRQ` cleared).
+- **Local Interactive Lab Single-Session E2E**: **`PASS`** — single session end-to-end on `C 4.10` (`0xd5be0a7a`): enable Live via Page `0x5D5` → `12/12` `◎ LIVE` ready → shutter `DSC_0001` (`hvc1+lpcm`, matching Apple UUID) → `PLAY` Page `0x552` `◎ LIVE` badge → `REC` button Page `0x56c` native movie playback bridge.
+- **Physical Camera Status & Offline Builder**: `V71.7-r25` (`Z_8_0410.bin`, `C 4.10`) is **physically camera-verified (`physical_camera_verified = true`)** on the author's Nikon Z8; companion `fenestra-z8/research/z8-live/nfp-builder/` (CLI + macOS App `Z8 Patch Builder`) builds `live-filmsim-nofenestra` (`V71.7-r25`), `live-filmsim` (`V71.7-r17`), and upstream NFP `v0.5.1`.
+
+### 1. Whole-Guest Virtual exFAT Card Layout for Fenestra 5-Plugin `V71.7-r17` (7 Shipping Files)
 
 ```text
 <virtual-exfat-card>/
