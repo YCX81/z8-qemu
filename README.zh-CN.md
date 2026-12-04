@@ -12,7 +12,7 @@
   - **精选移植 `WonderLantern/z63-qemu` EXPEED 7 外设**：STM32 50 MHz 主频 / TIM10 节流、I2C ch3 `0x68` ICM-42688-P 6 轴机身 IMU、Serial ch3 合成 Z 卡口镜头（`10-1000mm f/1`）、DWC3（`0x17880000`）+ USB Assist（`0x17a40000`）设备模式 USB/IP 与纯 Python PTP 客户端（`lab/z8_ptp_client.py`）；
   - **动态真实 Bayer 热注入（`bayer-live`）**：支持 `NZ8B` 无锁共享内存与 `NZ9RAW1` 文件运行期免重启直灌色卡/人像/夜景光斑/任意 PNG·JPG；
   - **一键内置交互工作台（`lab/`）**：`cd lab && ./start_lab.sh` 直接拉起零停顿 LCD + 肩屏网页控制台与全外设动态调节面板（`z8_unk = 0`、`z9_unk = 0`、`panics = 0`）。
-- **【最新 · 已实机验证】`V71.7-r25` 无 Fenestra 纯净 EL1 版（`Z_8_0410.bin`，显示 `C 4.10`，内部 `04.10.p0`，Build ID `0xd5be0a7a`，MAIN `6bf348f2`）**：已通过 5 套全系统 QEMU 回归 + 本地单会话 E2E 全链路验收（Suite 1 菜单/持久化/待机唤醒/安全旁路 `28/28`、Suite 2A/2B 实况与胶片模拟 `DCIM/100LIVE_` Apple UUID 校验、Suite 3 原生 EX MCU EVF `9/9`、Suite 4 断电损坏 `PAIRQ.BIN` 回退 `.BAK` 续传 `9/9`、本地单会话 Live → PLAY → REC E2E；`z8_unk = 0`, `z9_unk = 0`, `panics = 0`）。
+- **【最新 · 纯净 EL1 旗舰】`V71.7-r31` 无 Fenestra 纯净 EL1 版（`Z_8_0416.bin`，显示 `C 4.16`，内部 `04.16.p0`，Build ID `0xb99c5ff2`，MAIN `34ab1a4d`）与 `V71.7-r30`（`C 4.15`，`0x834b413a`，MAIN `e2ba197f`）**：`r31` 已在统一版 **QEMU `11.1.1` Lab 中 6/6 全链路跑通原生 S&Q E2E**（视频菜单第 45 项 → Page `0x551`、`g2` 第 94 项、`g1` 视频 `i` 菜单第 39 项、`C 4.16 Pure EL1 +USB` 诊断、视频取景 `Fn2` 按住+拨盘黄色 `[S&Q]` 胶囊与 `i` 菜单拨盘实时切档；`z8_unk = 0`, `z9_unk = 0`, `panics = 0`）；`r30` 已通过 5 套全系统 QEMU 回归 + Mac Lab 2/2 E2E（含三风格光学 HDF `>25 RMS` 像素差异验收）。`r30`/`r31` 待最终 Z8 签收前诚实标为 `physical_camera_verified = false`（直接构建于已真机验证的 `V71.7-r25` `C 4.10` 与 `V71.7-r29` `C 4.14` 基线之上）。
 - **Fenestra 5 插件 SDK 版 `V71.7-r17`（`Z8-v71.7r17-LutPreview-9be010ef`，内部 `04.06.p0`，Bootguard `0x03492697`）**：完整验证原厂照片菜单第 47 项实时 3D LUT、连续 Model 2A 实况连拍、息屏/唤醒与物理电源拨杆恢复、胶片模拟与 HDF、纯净 7 行 `Fenestra` 及全部 5 款三语 `.wlm` 插件（`#19-r17` 14/14、`#20-r17` 17/17、`#21-r17` 41/41 PASS）。
 
 > [!IMPORTANT]
@@ -67,16 +67,13 @@
 
 ---
 
-## `V71.7-r25`（无 Fenestra 纯净版）与 `V71.7-r17` 整机仿真验证要点（配套 `fenestra-z8`）
+## `V71.7-r31` / `V71.7-r30`（无 Fenestra 纯净版）与 `V71.7-r17` 整机仿真验证要点（配套 `fenestra-z8`）
 
-### 1. 最新 `V71.7-r25` 无 Fenestra 纯净 EL1 版 5 套全系统 QEMU + 本地 Lab E2E（`Z_8_0410.bin`，`0xd5be0a7a`，`6bf348f2`）
+### 1. 最新 `V71.7-r31`（`C 4.16`）与 `V71.7-r30`（`C 4.15`）无 Fenestra 纯净 EL1 整机 QEMU + 统一版 QEMU `11.1.1` Lab E2E
 
-- **Suite 1（菜单 / 持久化 / 待机唤醒 / 安全旁路）**：**`28/28 PASS`**（`z8_unk = 0`、`z9_unk = 0`、`panics = 0`）— 核验设定菜单第 0 项原生 Page `0x5D5`「Z8 扩展设置」、所有双槽 `.CFG` 持久化、无卡与 `SAFE.FLAG` 0 字节安全旁路及待机唤醒。
-- **Suite 2A / 2B（实况照片 + 胶片模拟 HDF/Zf 颗粒冷启实拍）**：**`PASS`** — 核验 `display_status = 0xC03`（`◎ LIVE` 亮白就绪）、主卡 `DCIM/100LIVE_/DSC_0001.MOV + .JPG` Apple UUID 一致、`LIVEDATA/100NCZ_8/DSC_0001.MAN` 生成，以及冷启 45.4MP 胶片模拟 + 实况联动（`photos_completed = 1`、`live_applied = 479`、`tx = 1`、`err = 0`）。
-- **Suite 3（原生 EX MCU EVF 切换：LCD → EVF → LCD）**：**`9/9 PASS`**（`z8_unk = 0`、`z9_unk = 0`、`panics = 0`）。
-- **Suite 4（断电残留脏文件 + 损坏 `PAIRQ.BIN` 回退 `.BAK` 开机静默续传）**：**`9/9 PASS`**（即使实况处于关闭态、`0 B` Class `0x24`，开机自动恢复拷图 `copies = 1`、`err = 0` 并自动清零 `PAIRQ`）。
-- **本地交互式 Lab 单会话 E2E**：**`PASS`** — 单会话完整跑通 `C 4.10`（`0xd5be0a7a`）菜单开实况 → 12/12 `◎ LIVE` 亮白 → 快门 `DSC_0001`（`hvc1+lpcm` + Apple UUID 匹配）→ 同会话 `PLAY` 回放 Page `0x552` `◎ LIVE` 徽标 → 按 `REC` 键 Page `0x56c` 播放实况全链路。
-- **实体相机验收状态**：`V71.7-r25`（`Z_8_0410.bin`，`C 4.10`）已在作者实体 Nikon Z8 完成刷机与实机验证（**`physical_camera_verified = true`**）；配套离线构建器 `fenestra-z8/research/z8-live/nfp-builder/`（CLI + macOS App `Z8 Patch Builder`）现已同时支持 `live-filmsim-nofenestra`（`V71.7-r25`）、`live-filmsim`（`V71.7-r17`）及上游 NFP `v0.5.1`。
+- **`V71.7-r31`（`Z_8_0416.bin`，`0xb99c5ff2`，MAIN `34ab1a4d`）统一版 QEMU `11.1.1` 6 链路原生 S&Q E2E**：**`6/6 PASS`**（`z8_unk = 0`、`z9_unk = 0`、`panics = 0`）— 完整核验视频拍摄菜单第 45 项 → Page `0x551`（14 行）、`g2` 自定义控制第 94 项（A–D 组 `Fn2` 绑定）、`g1` 视频 `i` 菜单第 39 项（`0x810C` 磁贴）、`Z8 扩展设置` 诊断页（`C 4.16 Pure EL1 +USB`）、视频取景 `Fn2` 按住+拨盘黄色 `[S&Q]` 胶囊以及视频 `i` 菜单指令拨盘实时调档（配套 81.8 MB 静态硬审计 82 处 Stage 1 钩子、CEVA-XM6 `69/69`、Host ASan `118/118`、ARM64 Unicorn `44/44`）。
+- **`V71.7-r30`（`Z_8_0415.bin`，`0x834b413a`，MAIN `e2ba197f`）5 套全系统 QEMU + Mac Lab 2/2 E2E**：**`5/5 + 2/2 PASS`**（`z8_unk = 0`、`z9_unk = 0`、`panics = 0`）— 核验 Suite 1 菜单/持久化/待机唤醒/安全旁路 `28/28`、Suite 2A/2B 实况照片（`12 Mbps` HEVC + `DCIM/100LIVE_` Apple UUID 校验）与冷启三风格 HDF/动态 Zf 颗粒、Suite 3 原生 EX MCU EVF `9/9`、Suite 4 损坏 `PAIRQ.BIN` 回退 `.BAK` 断电续传 `9/9`，以及 Mac Lab 2/2 E2E（含三风格 HDF 标准/黑柔/白柔 `>25 RMS` 实测像素差异与 Live → PLAY → REC 桥接）。
+- **实体相机验收状态与离线构建器**：`V71.7-r31`（`C 4.16`）与 `V71.7-r30`（`C 4.15`）待最终真机签收前均明确标为 **`physical_camera_verified = false`**（直接构建于已真机验证的 `V71.7-r25` `C 4.10` 与 `V71.7-r29` `C 4.14` 基线之上）；配套离线构建器 `fenestra-z8/research/z8-live/nfp-builder/`（CLI + macOS App `Z8 Patch Builder`）现已同步升级支持 `live-filmsim-nofenestra`（`V71.7-r31`）、`live-filmsim`（`V71.7-r17`）及上游 NFP `v0.5.1`。
 
 ### 2. Fenestra 5 插件 SDK 版 `V71.7-r17` 整机仿真验证（`Z8-v71.7r17-LutPreview-9be010ef`，`0x03492697`）
 
