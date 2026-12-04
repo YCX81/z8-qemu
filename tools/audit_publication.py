@@ -155,31 +155,185 @@ DOC_IMAGES = {
     'docs/images/v717-lut-photo-menu-zh.png',
     'docs/images/v717-lut-plugin-root-zh.png',
     'docs/images/v717-plugin-manager-5wlm-zh.png',
-    'docs/images/v717-xm6-diag-zh.png',
     'docs/images/web-console.png',
 }
+RETIRED_DOC_IMAGES = {
+    'docs/images/v717-xm6-diag-zh.png',
+}
 FILES.update(DOC_IMAGES)
+# Explicitly reviewed retired QEMU 10.2.4 source & prototype test paths retained
+# in Git history; still subject to full binary/secret/license checks during
+# history audit, but excluded from the live QEMU 11.1.1 worktree/index.
+RETIRED_10_2_4_FILES = {
+    'qemu/arm-service-events.patch',
+    'qemu/designware-dma.patch',
+    'qemu/nikon-buffer-ownership.h',
+    'qemu/nikon-persistent-media.h',
+    'qemu/nikon-producer-journal-qemu.h',
+    'qemu/nikon-producer-journal.h',
+    'qemu/nikon-raw-pixels.h',
+    'qemu/nikon-sensor-tag.h',
+    'qemu/nikon-z9-capture-nv16.h',
+    'qemu/nikon-z9-d980.h',
+    'qemu/nikon-z9-jpeg.h',
+    'qemu/nikon-z9-lab.c',
+    'qemu/nikon-z9-pcie.h',
+    'qemu/nikon-z9-pixels.h',
+    'qemu/nikon-z9-thumbnail-nv16.h',
+    'qemu/nvme-audit-state.patch',
+    'qemu/nvme-completion-trace.patch',
+    'tests/test_buffer_ownership.c',
+    'tests/test_buffer_ownership_helpers.py',
+    'tests/test_producer_journal.c',
+    'tests/test_producer_journal_adapter.c',
+    'tests/test_producer_journal_contract.py',
+    'tests/test_producer_journal_helpers.py',
+    'tests/test_sensor_tag.c',
+    'tests/test_z8_buffer_ownership.py',
+    'tests/test_z8_c0_stop.py',
+    'tests/test_z8_d980_internal.py',
+    'tests/test_z8_d980_wide_internal.py',
+    'tests/test_z8_f04f_stop.py',
+    'tests/test_z8_lossless14.py',
+    'tests/test_z8_producer_journal.py',
+    'tests/test_z8_serial5_config.py',
+}
+FILES -= RETIRED_10_2_4_FILES
+# Explicitly reviewed unified QEMU 11.1.1 stack (WonderLantern/z8-qemu base +
+# Z63 EXPEED 7 peripheral ports + Dynamic Bayer + Host AI Bridge + lab/ + plugins/).
+FILES.update({
+    'lab/README.zh-CN.md',
+    'lab/bayer_feed.py',
+    'lab/exfat_card.py',
+    'lab/start_lab.sh',
+    'lab/web/app.js',
+    'lab/web/index.html',
+    'lab/web/style.css',
+    'lab/z8_lab.py',
+    'lab/z8_ptp_client.py',
+    'plugins/README.md',
+    'plugins/build.py',
+    'plugins/z8trace.c',
+    'qemu/apply_unified_11.py',
+    'qemu/nikon-expeed-capture-pool.h',
+    'qemu/nikon-expeed-correction.h',
+    'qemu/nikon-expeed-dsp-boot.h',
+    'qemu/nikon-expeed-main-output.h',
+    'qemu/nikon-expeed-motion.h',
+    'qemu/nikon-expeed-programmed-clock.h',
+    'qemu/nikon-expeed-video-preview.h',
+    'qemu/nikon-he-forward.inc',
+    'qemu/nikon-he-public/LICENSE.CDDL',
+    'qemu/nikon-he-public/LICENSE.LGPL',
+    'qemu/nikon-he-public/nikon_he_bayer.cpp',
+    'qemu/nikon-he-public/nikon_he_bayer.h',
+    'qemu/nikon-he-public/nikon_he_bit_reader.cpp',
+    'qemu/nikon-he-public/nikon_he_bit_reader.h',
+    'qemu/nikon-he-public/nikon_he_coefficient_decode.cpp',
+    'qemu/nikon-he-public/nikon_he_coefficient_decode.h',
+    'qemu/nikon-he-public/nikon_he_decode.cpp',
+    'qemu/nikon-he-public/nikon_he_decode.h',
+    'qemu/nikon-he-public/nikon_he_dequantize.cpp',
+    'qemu/nikon-he-public/nikon_he_dequantize.h',
+    'qemu/nikon-he-public/nikon_he_gcli_decode.cpp',
+    'qemu/nikon-he-public/nikon_he_gcli_decode.h',
+    'qemu/nikon-he-public/nikon_he_gtli_table.cpp',
+    'qemu/nikon-he-public/nikon_he_gtli_table.h',
+    'qemu/nikon-he-public/nikon_he_idwt_horizontal.cpp',
+    'qemu/nikon-he-public/nikon_he_idwt_horizontal.h',
+    'qemu/nikon-he-public/nikon_he_idwt_vertical.cpp',
+    'qemu/nikon-he-public/nikon_he_idwt_vertical.h',
+    'qemu/nikon-he-public/nikon_he_iqx_iqp_lut_data.h',
+    'qemu/nikon-he-public/nikon_he_picture_header.cpp',
+    'qemu/nikon-he-public/nikon_he_picture_header.h',
+    'qemu/nikon-he-public/nikon_he_precinct_decode.cpp',
+    'qemu/nikon-he-public/nikon_he_precinct_decode.h',
+    'qemu/nikon-he-public/nikon_he_precinct_header.cpp',
+    'qemu/nikon-he-public/nikon_he_precinct_header.h',
+    'qemu/nikon-he-public/nikon_he_predecessor.cpp',
+    'qemu/nikon-he-public/nikon_he_predecessor.h',
+    'qemu/nikon-he-public/nikon_he_predict_lut.cpp',
+    'qemu/nikon-he-public/nikon_he_predict_lut.h',
+    'qemu/nikon-he-public/nikon_he_subband_config.cpp',
+    'qemu/nikon-he-public/nikon_he_subband_config.h',
+    'qemu/nikon-he-public/nikon_he_tile.cpp',
+    'qemu/nikon-he-public/nikon_he_tile.h',
+    'qemu/nikon-he-public/runtime-source-receipt.json',
+    'qemu/nikon-he-public/source-receipt.json',
+    'qemu/nikon-he-runtime.cpp',
+    'qemu/nikon-he-runtime.h',
+    'qemu/nikon-wave5-codec.h',
+    'qemu/nikon-wave5-decode.h',
+    'qemu/nikon-z8-audio-tx.h',
+    'qemu/nikon-z8-capture-nv16.h',
+    'qemu/nikon-z8-d980.h',
+    'qemu/nikon-z8-jpeg-reset.h',
+    'qemu/nikon-z8-jpeg.h',
+    'qemu/nikon-z8-jpegdec.h',
+    'qemu/nikon-z8-lab.c',
+    'qemu/nikon-z8-liveview-buffers.h',
+    'qemu/nikon-z8-liveview-jpeg.h',
+    'qemu/nikon-z8-lossless.h',
+    'qemu/nikon-z8-mcu-adc.h',
+    'qemu/nikon-z8-mcu.h',
+    'qemu/nikon-z8-pcie.h',
+    'qemu/nikon-z8-pixels.h',
+    'qemu/nikon-z8-playback.h',
+    'qemu/nikon-z8-raw-pixels.h',
+    'qemu/nikon-z8-source-ram.h',
+    'qemu/nikon-z8-stm32.h',
+    'qemu/nikon-z8-thumbnail-nv16.h',
+    'qemu/nikon-z8-toplcd.h',
+    'qemu/nikon-z8-video-raw.h',
+    'qemu/nikon-z8-wave5.h',
+    'qemu/overlay/nikon-z8-dwc3.h',
+    'qemu/overlay/nikon-z8-dynamic-bayer.h',
+    'qemu/overlay/nikon-z8-imu.h',
+    'qemu/overlay/nikon-z8-lens.h',
+    'qemu/overlay/nikon-z8-scanout-live.h',
+    'qemu/overlay/nikon-z8-usb.h',
+    'qemu/overlay/nikon-z8-usbhost.h',
+    'qemu/qemu-core/hw/misc/stm32f4xx_exti.c',
+    'qemu/qemu-core/hw/timer/stm32f2xx_timer.c',
+    'qemu/qemu-core/include/hw/misc/stm32f4xx_exti.h',
+    'qemu/qemu-core/include/hw/timer/stm32f2xx_timer.h',
+    'qemu/qemu-core/sources.json',
+    'tests/test_unified_11_qemu.py',
+    'tests/test_unified_11_units.py',
+})
 SECRET_PATTERNS = [
     re.compile(r'gh[opusr]_[A-Za-z0-9]{30,}'),
     re.compile(r'github_pat_[A-Za-z0-9_]{30,}'),
     re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
 ]
 
-def validate(path, data):
-    if path in DOC_IMAGES:
+def validate(path, data, *, history=False):
+    if path in DOC_IMAGES or (history and path in RETIRED_DOC_IMAGES):
         if len(data) > 512 * 1024 or not data.startswith(b'\x89PNG\r\n\x1a\n'):
             raise ValueError('Invalid reviewed documentation PNG: ' + path)
         return hashlib.sha256(data).hexdigest()
     # Hash canonical Git text without rewriting CRLF source working copies.
     data = data.replace(b'\r\n', b'\n')
-    if path not in FILES | {MANIFEST}: raise ValueError('Unreviewed public path: '+path)
-    # Reviewed functional capture/peripheral code grows this one model. All
-    # other files retain the 512-KiB ceiling; binary/hex guards still apply.
-    if len(data)>(2*1024*1024 if path == 'experiments/20261111/wave5/source/nikon-z9-lab.c' else 896*1024 if path == 'qemu/nikon-z9-lab.c' else 512*1024) or b'\0' in data: raise ValueError('Unexpected binary/large content: '+path)
+    allowed = (FILES | RETIRED_10_2_4_FILES | {MANIFEST}) if history else (FILES | {MANIFEST})
+    if path not in allowed: raise ValueError('Unreviewed public path: '+path)
+    # Reviewed functional capture/peripheral code grows the single board model.
+    # All other files retain the 512-KiB ceiling; binary/hex guards still apply.
+    max_bytes = (
+        2*1024*1024 if path in ('qemu/nikon-z8-lab.c', 'experiments/20261111/wave5/source/nikon-z9-lab.c')
+        else 896*1024 if path == 'qemu/nikon-z9-lab.c'
+        else 512*1024
+    )
+    if len(data) > max_bytes or b'\0' in data: raise ValueError('Unexpected binary/large content: '+path)
     text = data.decode('utf-8')
     if any(pattern.search(text) for pattern in SECRET_PATTERNS): raise ValueError('Credential pattern in '+path)
     if re.search(r"['\"][0-9a-fA-F]{512,}['\"]",text): raise ValueError('Large embedded hex data needs review: '+path)
-    if path.endswith(('.py','.c','.h','.sh')) and 'SPDX-License-Identifier: GPL-2.0-or-later' not in text[:200]:
+    if path.startswith('qemu/nikon-he-public/') and path.endswith(('.h', '.cpp')):
+        if 'GNU LESSER GENERAL PUBLIC LICENSE' not in text[:700]:
+            raise ValueError('Missing upstream LibRaw license header: ' + path)
+    elif path.startswith('qemu/qemu-core/') and path.endswith(('.c', '.h')):
+        if 'Permission is hereby granted' not in text[:600]:
+            raise ValueError('Missing upstream QEMU MIT license header: ' + path)
+    elif path.endswith(('.py','.c','.h','.sh')) and 'SPDX-License-Identifier: GPL-2.0-or-later' not in text[:450]:
         raise ValueError('Missing source license: '+path)
     return hashlib.sha256(data).hexdigest()
 
@@ -220,7 +374,7 @@ def main():
                 name = name.decode('utf-8')
                 if kind != 'blob' or mode not in ('100644','100755'): raise ValueError('Unexpected history object: '+name)
                 if (oid,name) not in blobs:
-                    validate(name,git('cat-file','blob',oid)); blobs.add((oid,name))
+                    validate(name,git('cat-file','blob',oid),history=True); blobs.add((oid,name))
         tracked = set()
         for row in git('ls-files','--stage','-z').split(b'\0'):
             if not row: continue

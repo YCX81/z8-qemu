@@ -134,7 +134,10 @@ def check_machine(binary):
                     time.sleep(.01)
                 qmp = QMP(root / 'qmp.sock', deadline)
                 machines = qmp.command('query-machines')
-                check('nikon-z8-bringup is registered', any(m['name'] == MACHINE for m in machines))
+                names = {m['name'] for m in machines}
+                check('nikon-z8-bringup is registered', MACHINE in names)
+                check('nikon-z8-lab and nikon-z8-full-lab are registered',
+                      {'nikon-z8-lab', 'nikon-z8-full-lab'} <= names)
                 result['initial_status'] = qmp.command('query-status')
                 check('guest begins paused', not result['initial_status']['running'])
                 result['initial_cpu0_registers'] = qmp.registers()
@@ -154,7 +157,7 @@ def check_machine(binary):
                 result['final_status'] = status
                 result['final_cpu0_registers'] = qmp.registers()
                 result['stderr'] = errors.read_text(errors='replace')
-                match = re.search(r'Z9_UNKNOWN cpu=(\d+) pc=0x([0-9a-f]+) '
+                match = re.search(r'Z[89]_UNKNOWN cpu=(\d+) pc=0x([0-9a-f]+) '
                                   r'(read|write) addr=0x([0-9a-f]+) size=(\d+)', result['stderr'])
                 check('strict parent handler logged the unknown access', match is not None)
                 result['access'] = dict(cpu=int(match[1]), pc=int(match[2], 16),
@@ -167,7 +170,8 @@ def check_machine(binary):
                 check('VM stopped in debug state', status['status'] == 'debug')
                 check('CPU0 remains at the guard after the completed MMIO instruction',
                       pc(result['final_cpu0_registers']) == ENTRY + 8)
-                check('no bootstrap fixture log was emitted', 'Z9_FIXTURE' not in result['stderr'])
+                check('no bootstrap fixture log was emitted',
+                      'Z8_FIXTURE' not in result['stderr'] and 'Z9_FIXTURE' not in result['stderr'])
                 check('authored instructions remain unchanged', payload.read_bytes() == PAYLOAD)
         except Exception as exc:
             result['error'] = repr(exc)

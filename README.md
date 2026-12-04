@@ -2,11 +2,16 @@
 
 **English** | [简体中文](README.zh-CN.md) · [Detailed Feature & V71.7-r7 Emulation Reference (EN)](docs/features-and-usage.md) · [V71.7-r7 详细功能与仿真验证手册 (简体中文)](docs/features-and-usage.zh-CN.md)
 
-`z8-qemu` is an experimental QEMU-based hardware emulator for **Nikon Z8 firmware C3.11** (machine `nikon-z8-bringup`), adapted from [WonderLantern/z9-qemu](https://github.com/WonderLantern/z9-qemu) and pinned to upstream QEMU `10.2.4`.
+`z8-qemu` is an experimental QEMU-based hardware emulator for **Nikon Z8** (machines `nikon-z8-lab`, `nikon-z8-full-lab`, and `nikon-z8-bringup`), built on a unified **QEMU `11.1.1`** flagship stack combining upstream [WonderLantern/z8-qemu](https://github.com/WonderLantern/z8-qemu) (`d50b07d`), selectively ported EXPEED 7 peripherals from [WonderLantern/z63-qemu](https://github.com/WonderLantern/z63-qemu), and our built-in [`lab/`](lab/README.zh-CN.md) interactive workstation.
 
-It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windows WSL2 host, navigate native camera menus in your browser, test synthetic Live View rendering, capture single-shot RAW (`.NEF`) files onto a virtual CFexpress card, run C32/C64 Picture Control NAND experiments, and perform **whole-guest emulation & automated verification** for both companion [`fenestra-z8`](https://github.com/YCX81/fenestra-z8) tracks without touching physical hardware:
+It lets you boot an extracted stock Z8 `MAIN` firmware image on **Linux, Windows WSL2, or macOS (Apple Silicon / Intel)**, drive native camera menus & 15+ fps Live View in your browser, hot-swap real Bayer scenes/photos into the ISP at runtime, capture RAW (`.NEF`) / HEVC / H.264 + 48 kHz audio onto a virtual CFexpress card, run C32/C64 Picture Control experiments, and perform **whole-guest emulation & automated verification** for both companion [`fenestra-z8`](https://github.com/YCX81/fenestra-z8) tracks without touching physical hardware:
+- **[New · Unified QEMU `11.1.1` Root Engine + Built-in `lab/` Workstation]**: Root `qemu/`, `plugins/`, `tools/build.py`, `tests/`, CI, and [`lab/`](lab/README.zh-CN.md) now natively build and test the unified **QEMU `11.1.1`** stack:
+  - **Upstream `WonderLantern/z8-qemu` (`d50b07d`)**: Wave5 H.264/HEVC encode & decode, HE/HE\* RAW, 48 kHz stereo host audio outlet, SDHCI 3.0 (`0x17820000`), 3-core DSP boot & session mailboxes, `144×168` Top-LCD, CFexpress cold-reset hotplug, and QEMU 11 API-7 `libz8trace` TCG plugin.
+  - **Ported `WonderLantern/z63-qemu` EXPEED 7 Peripherals**: STM32 50 MHz sysclk / TIM10 throttle, I2C ch3 `0x68` ICM-42688-P 6-axis body IMU, Serial ch3 synthetic `"10-1000mm f/1"` Z-mount lens peer, and device-mode DWC3 (`0x17880000`) + USB Assist (`0x17a40000`) + USB/IP + pure-Python PTP client (`lab/z8_ptp_client.py`).
+  - **Dynamic Real Bayer (`bayer-live`)**: Lock-free `NZ8B` shared-memory & `NZ9RAW1` file live Bayer injection (runtime switch ColorChecker / portrait / night bokeh / arbitrary PNG·JPG straight into the ISP with zero restart).
+  - **Built-in Web Workstation (`lab/`)**: Single-command `cd lab && ./start_lab.sh` launches the zero-stop live LCD + Top-LCD console, Dynamic Bayer uploader, and Lens/IMU/Eye-EVF/USB/Audio/CFexpress hardware toggles (`z8_unk = 0`, `z9_unk = 0`, `panics = 0`).
 - **[Latest · Physically Camera-Verified] `V71.7-r25` No-Fenestra Pure EL1 (`Z_8_0410.bin`, `C 4.10`, `04.10.p0`, Build ID `0xd5be0a7a`, MAIN `6bf348f2`)**: Passes all 5 whole-guest QEMU suites + Local Lab single-session E2E (Suite 1 Menu/Persistence/Standby/Safe-Bypass `28/28`, Suite 2A/2B Live Photo + FilmSim `DCIM/100LIVE_` Apple UUID match, Suite 3 Native EX MCU EVF `9/9`, Suite 4 Corrupt `PAIRQ.BIN` `.BAK` Power-Loss Resume `9/9`, Local Lab Live → PLAY → REC E2E; `z8_unk = 0`, `z9_unk = 0`, `panics = 0`).
-- **Fenestra 5-Plugin SDK Edition `V71.7-r17` (`Z8-v71.7r17-LutPreview-9be010ef`, `04.06.p0`, Bootguard `0x03492697`)**: Verifies native Photo Shooting Menu 3D LUT preview, continuous Model 2A Live Photo, standby/wake hardening, EXPEED 7 CEVA-XM6 DSP diagnostics, and all 5 `.wlm` plugins (`#19-r17` 14/14, `#20-r17` 17/17, `#21-r17` 41/41 PASS).
+- **Fenestra 5-Plugin SDK Edition `V71.7-r17` (`Z8-v71.7r17-LutPreview-9be010ef`, `04.06.p0`, Bootguard `0x03492697`)**: Verifies native Photo Shooting Menu 3D LUT preview, continuous Model 2A Live Photo, standby/wake hardening, Film Simulation / HDF, and all 5 `.wlm` plugins (`#19-r17` 14/14, `#20-r17` 17/17, `#21-r17` 41/41 PASS).
 
 > [!IMPORTANT]
 > **Emulator Only — Never Flash Derived Files to a Camera**
@@ -38,12 +43,12 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windo
 | ![3D LUT File List](docs/images/v717-lut-list-zh.png) | ![3D LUT Loaded Status](docs/images/v717-lut-loaded-zh.png) |
 | **Live View with Real-Time 3D LUT Applied** | **`3D LUT` Plugin (`lut.wlm`) Root Menu** |
 | ![Live View Active LUT](docs/images/v717-lut-liveview-active.png) | ![3D LUT Plugin Root Menu](docs/images/v717-lut-plugin-root-zh.png) |
-| **`Film Simulation` (`filmsim.wlm`) Root Menu** | **`filmsim.wlm` Debug & XM6 DSP Subpage** |
+| **`Film Simulation` (`filmsim.wlm`) Root Menu** | **`filmsim.wlm` Debug Subpage** |
 | ![FilmSim Root Menu](docs/images/v717-filmsim-root-zh.png) | ![FilmSim Debug Subpage](docs/images/v717-filmsim-debug-zh.png) |
-| **EXPEED 7 CEVA-XM6 Hardware DSP Diagnostic** | **`Live Photo` (`livephoto.wlm`) Root Menu** |
-| ![XM6 Diagnostic Readout](docs/images/v717-xm6-diag-zh.png) | ![Live Photo Plugin Root Menu](docs/images/v717-livephoto-root-zh.png) |
-| **Dual-Card C64 `Slot card` (`slotcard.wlm`)** | **Runtime `Portrait Video` Gate (`portrait.wlm`)** |
-| ![Dual-Card C64 Slot Card](docs/images/v71-slotcard-en.png) | ![Portrait Video Runtime Gate](docs/images/v71-portrait-wlm-en.png) |
+| **`Live Photo` (`livephoto.wlm`) Root Menu** | **Dual-Card C64 `Slot card` (`slotcard.wlm`)** |
+| ![Live Photo Plugin Root Menu](docs/images/v717-livephoto-root-zh.png) | ![Dual-Card C64 Slot Card](docs/images/v71-slotcard-en.png) |
+| **Runtime `Portrait Video` Gate (`portrait.wlm`)** | |
+| ![Portrait Video Runtime Gate](docs/images/v71-portrait-wlm-en.png) | |
 
 ---
 
@@ -51,11 +56,12 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windo
 
 | Feature | Entry Point | What Works Today | Current Scope & Limits |
 | :--- | :--- | :--- | :--- |
-| **Interactive Menus & Live View** | `Start-Z8.ps1` (Windows)<br>`tools/z8_run.py` (Linux/WSL) | Boots stock Z8 C3.11 into synthetic LCD Live View; browser UI sends `MENU` and half-press shutter; supports automated headless menu round-trip checks. | Uses host MCU peers and synthetic Bayer frames (~24 fps static color bars) rather than real CMOS/ISP hardware. |
+| **Interactive Lab Workstation (QEMU 11.1.1)** | `cd lab && ./start_lab.sh`<br>`python lab/z8_lab.py` | Zero-stop `1024×682` LCD + `144×168` Top-LCD browser console with live Dynamic Bayer scene/photo injection (`bayer-live`), IMU/Lens/Eye-EVF/USB-C/CFexpress hotplug controls, and 48 kHz audio WAV streaming. | Uses host peers & synthetic/uploaded Bayer frames rather than physical CMOS/ISP silicon; requires user-supplied Z8 `MAIN`. |
+| **CLI Interactive Menus & Live View** | `Start-Z8.ps1` (Windows)<br>`tools/z8_run.py` (Linux/WSL) | Boots stock Z8 C3.11 into LCD Live View; supports automated headless menu round-trip checks. | Uses host MCU peers and synthetic Bayer frames rather than physical CMOS/ISP hardware. |
 | **Strict Bring-Up Probe** | `Test-Z8.ps1`<br>`tools/z8_bringup.py` | Runs bounded boot checks and halts immediately on any unmodeled MMIO register access. | Optional bootstrap/bus/serial/NAND fixtures are explicit test assumptions, not proof of bare-metal boot. |
 | **Single-Shot NEF Capture** | `tools/z8_capture_probe.py`<br>`tools/z8_export_nefs.py` | Captures a full-resolution `8280×5520` 14-bit `.NEF` (uncompressed/packed14 or opt-in `F0` lossless14) to a virtual exFAT card and verifies decoded pixels via LibRaw. | Single post-trigger frame only; **RAW pre-release burst capture is not yet complete**. `F0` uses an upstream functional encoder (`HE`/`HE*` unsupported). |
 | **C32 / C64 Picture Control Slots** | `tools/z8_slots_acceptance.py` | Expands custom Picture Control slots to **32 or 64** for both Photo and Video (`C-1`–`C-64`), including `.NP3` import, menu selection, virtual NAND save, and cold-boot restore. | Runs on a derived QEMU `MAIN` image; not enabled by default in `Start-Z8.ps1`. |
-| **`V71.7-r17` Whole-Guest Firmware & 5-Plugin Verification** | Local `V71.7-r17` `MAIN` + virtual exFAT `FENESTRA/` card | Verifies clean 7-row `Fenestra`, all 5 trilingual `.wlm` plugins (`filmsim`, `livephoto`, `lut`, `slotcard`, `portrait`), Photo Menu Row 47 streaming `.cube` 3D LUT + 528 KiB L2 baked LUT + Movie `pool_suspend` (`0 B`) + physical power-switch OFF→ON / `ev=15` wake (`#19-r17` 14/14, `#20-r17` 17/17 PASS), 3-shot overlapping Model 2A Live burst + `LIVE_BUSY` HUD (`#21-r17` 41/41 PASS), XM6 fallback & self-test UI, `0-diff` `.NEF`, and EVF Pool #6 DRAM layout. | Requires a locally built Fenestra `V71.7-r17` `MAIN` & card assets (not shipped here). QEMU models `1024×682` LCD only (no physical `1280×960` EVF panel or physical XM6 silicon); `V71.7-r17` is **`physical_camera_verified = false`**. |
+| **`V71.7-r17` Whole-Guest Firmware & 5-Plugin Verification** | Local `V71.7-r17` `MAIN` + virtual exFAT `FENESTRA/` card | Verifies clean 7-row `Fenestra`, all 5 trilingual `.wlm` plugins (`filmsim`, `livephoto`, `lut`, `slotcard`, `portrait`), Photo Menu Row 47 streaming `.cube` 3D LUT + 528 KiB L2 baked LUT + Movie `pool_suspend` (`0 B`) + physical power-switch OFF→ON / `ev=15` wake (`#19-r17` 14/14, `#20-r17` 17/17 PASS), 3-shot overlapping Model 2A Live burst + `LIVE_BUSY` HUD (`#21-r17` 41/41 PASS), `0-diff` `.NEF`, and EVF Pool #6 DRAM layout. | Requires a locally built Fenestra `V71.7-r17` `MAIN` & card assets (not shipped here). QEMU models `1024×682` LCD only (no physical `1280×960` EVF panel); `V71.7-r17` is **`physical_camera_verified = false`**. |
 | **Portrait HUD, EVF & Lab Overlays** | `experiments/20261114/`<br>`experiments/20261111/` | Archived overlays for vertical video OSD + histogram alignment, Wave5 H.264/HEVC + Live audio models, CFexpress hotplug harnesses, and native EXMCU wake paths. | Stored as separate source overlays/patches; **not** automatically applied by the default `tools/build.py` build. |
 
 > Looking for the camera-side **Fenestra Z8 framework, `.wlm` SDK, 5-plugin sources, `from-stock` (`v36`) / `V62` archives, and camera user manual**? See the companion repository: **[fenestra-z8](https://github.com/YCX81/fenestra-z8)**. For this emulator's full workflow and `V71.7-r7` menu/verification reference, see **[Detailed Feature & V71.7-r7 Emulation Reference (EN)](docs/features-and-usage.md)** · **[V71.7-r7 详细功能与仿真验证手册 (简体中文)](docs/features-and-usage.zh-CN.md)**.
@@ -79,7 +85,7 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windo
 <virtual-exfat-card>/
 ├── FENESTRA/
 │   ├── STARTUP-Z8.0                 # 64 B      — Fenestra boot/auto-activate configuration
-│   ├── filmsim.wlm                  # 32,540 B  — Zf Grain / Ricoh HDF / XM6 DSP / Per-NP3 plugin
+│   ├── filmsim.wlm                  # 32,540 B  — Zf Grain / Ricoh HDF / Per-NP3 plugin
 │   ├── livephoto.wlm                # 15,860 B  — Live Photo / Full-Duplex Audio / Debug plugin
 │   ├── lut.wlm                      # 15,624 B  — Real-Time 3D LUT switches & Layer 0 Debug plugin
 │   ├── slotcard.wlm                 # 56,552 B  — Dual-card C32/C64 Picture Control plugin
@@ -89,7 +95,7 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windo
 │   ├── LUTS/<category>/*.cube       # Optional  — Categorized .cube 3D LUTs (<= 2 MiB each)
 │   ├── FXPHOTO0.CFG / FXPHOTO1.CFG  # Auto      — Dual-slot CRC32 active 3D LUT path persistence
 │   ├── FXLUT0.CFG / FXLUT1.CFG      # Auto      — Dual-slot CRC32 lut.wlm switches ('ZLT1')
-│   ├── FLMSIM0.CFG / FLMSIM1.CFG    # Auto      — Dual-slot CRC32 FilmSim/HDF/XM6 config ('ZFS1')
+│   ├── FLMSIM0.CFG / FLMSIM1.CFG    # Auto      — Dual-slot CRC32 FilmSim/HDF config ('ZFS1')
 │   ├── FLMREC0.CFG / FLMREC1.CFG    # Auto      — 95-slot Per-NP3 recipe binding table
 │   ├── SLTCARD0.CFG / SLTCARD1.CFG  # Auto      — Dual-slot CRC32 C64 drive selector ('ZSC1')
 │   ├── SCSEL0.CFG / SCSEL1.CFG      # Auto      — C64 active slot persistence (Fn dial)
@@ -105,16 +111,16 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windo
   - Verifies native Photo Shooting Menu Row 47 (`Select LUT` / `选择 LUT`), 23-row paginated category & `.cube` browsing, **528 KiB L2-resident pre-baked `64×64×33` YCbCr 3D LUT**, Layer 0 live preview, 45.4MP JPEG grading with `0-diff` `.NEF`, Movie-mode `pool_suspend` (`0 B` RAM), cold-reboot restore/clear, and physical power-switch OFF→ON + `ev=15` wake recovery (`z8_unk = 0`, `panic = 0`).
 - **Continuous Model 2A Live Photo & `LIVE_BUSY` HUD (`#21-r17`: 41/41 PASS)**:
   - Verifies 3-shot overlapping continuous Live Photo bursts on the 24 MiB L1 ring buffer, JPG pairing ticket de-duplication, EVF/LCD `◎LIVE` icon attachment, and `LIVE_BUSY` (`0xc03→0xc07→0xc03`) state transitions (`z8_unk = 0`, `panic = 0`).
-- **Fused EXPEED 7 CEVA-XM6 DSP & Offline Suites**:
-  - Verifies fused Grain+LBUF Dual-DMA + HDF coexistence (`57/57` `dcli.exe` PASS, `0-diff`), `0-Q-Spill` static audit (`1,549` linked functions, `0` Q-spills), Host ASan+UBSan (`72/72` PASS), and `11/11` ARM64/Unicorn suites (incl. `r17_fixes_arm` `36/36`).
+- **Offline Verification Suites**:
+  - Verifies `0-Q-Spill` static audit (`1,549` linked functions, `0` Q-spills), Host ASan+UBSan (`72/72` PASS), and `11/11` ARM64/Unicorn suites (incl. `r17_fixes_arm` `36/36`).
 - **NFP `v0.5.1`-Compatible Offline Builder (CLI Toolkit + macOS App)**: Companion repository [`YCX81/fenestra-z8`](https://github.com/YCX81/fenestra-z8) (`research/z8-live/nfp-builder/` and [Tag `v71.7-r17`](https://github.com/YCX81/fenestra-z8/releases/tag/v71.7-r17)) provides an upstream NFP `v0.5.1`-compatible **CLI toolkit** and **Apple Silicon macOS App** (`Z8 Patch Builder`) supporting both all 15 byte-identical upstream NFP combinations and the full `V71.7-r17` (`live-filmsim` + open-source `FENESTRA/`) overlay directly from stock `Z_8_0311.bin`.
 - **Clean 7-Row `Fenestra`, All 5 Trilingual `.wlm` Plugins & Native `Debug Settings` Subpages (`#19-r17`: 14/14 PASS)**:
-  - Verifies `filmsim.wlm`, `livephoto.wlm`, `lut.wlm`, `slotcard.wlm`, and `portrait.wlm` (`0` missing SC/TC glyphs across all 5 plugins), live `SLOTS_LANG_GET` (op `15`) switching, XM6 self-test/fallback UX, and dual-slot config persistence (`z8_unk = 0`, `panic = 0`).
+  - Verifies `filmsim.wlm`, `livephoto.wlm`, `lut.wlm`, `slotcard.wlm`, and `portrait.wlm` (`0` missing SC/TC glyphs across all 5 plugins), live `SLOTS_LANG_GET` (op `15`) switching, and dual-slot config persistence (`z8_unk = 0`, `panic = 0`).
 
 > [!WARNING]
 > **Strict QEMU vs. Physical Z8 Verification Boundaries (`physical_camera_verified = false` for `V71.7-r17`)**
-> - **LCD Scanout Only (`1024×682`) & No Physical XM6 Silicon**: QEMU's `engine1548_scanout` models the `1024×682` LCD panel only (no physical `1280×960` EVF OLED/eye-sensor) and exercises XM6 graceful ARM NEON fallback rather than real EXPEED 7 CEVA-XM6 silicon.
-> - **Synthetic ~24 fps Input & Synchronous Wave5**: Simulated Live View runs at ~24 fps on synthetic color bars and Wave5 completes synchronously (`avg_wait = 0`). Real EVF/LCD fps, physical XM6 fallback rate, DDR contention, and post-shutter Live `.MOV` cadence **must** be verified on a real Nikon Z8.
+> - **LCD Scanout Only (`1024×682`)**: QEMU's `engine1548_scanout` models the `1024×682` LCD panel only (no physical `1280×960` EVF OLED panel).
+> - **Synthetic ~24 fps Input & Synchronous Wave5**: Simulated Live View runs on synthetic/host-injected Bayer frames and Wave5 completes synchronously (`avg_wait = 0`). Real EVF/LCD fps, DDR contention, and post-shutter Live `.MOV` cadence **must** be verified on a real Nikon Z8.
 > - **Physical Camera Status**: Prior `V71.1–V71.7-r16` physical Z8 profiling drove all `r8`–`r17` root-fixes. **`V71.7-r17` (`9be010ef`, `0x03492697`) is explicitly marked `physical_camera_verified = false` until final field sign-off on a real Z8 body.**
 
 ---
@@ -123,17 +129,22 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on a Linux or Windo
 
 ### 1. System Requirements
 
-- **OS**: Linux (Ubuntu 22.04/24.04 recommended) or **Windows 11 with WSL2 (`Ubuntu`)**. Keep build directories and virtual card images on native Linux `ext4` (e.g., `$HOME/.local/share/nikon-z8-qemu/`), not `/mnt/c/...`.
-- **Packages**: Python `3.12+`, `gcc`/`clang`, `ninja-build`, `patch`, `pkg-config`, `exfatprogs`, `exiftool`, and development headers for `glib-2.0`, `pixman-1`, `zlib`, `libfdt`, and `libjpeg`.
+- **OS**: Linux (Ubuntu 24.04 recommended), **macOS (Apple Silicon / Intel via Homebrew)**, or **Windows 11 with WSL2 (`Ubuntu`)**. On WSL2, keep build directories and virtual card images on native Linux `ext4` (e.g., `$HOME/.local/share/nikon-z8-qemu/`), not `/mnt/c/...`.
+- **Packages**: Python `3.12+`, `gcc`/`clang` + C++17 (`g++`), `ninja-build`, `patch`, `pkg-config`, `exfatprogs`, `exiftool`, and development headers for `glib-2.0`, `pixman-1`, `zlib`, `libfdt`, `libjpeg`, `x264`, `x265`, and `libavcodec`/`libavutil`.
 
 ```bash
+# Ubuntu 24.04 / WSL2
 sudo apt-get update
 sudo apt-get install -y build-essential ccache ninja-build patch pkg-config \
-  libglib2.0-dev libpixman-1-dev zlib1g-dev libfdt-dev libjpeg-dev exfatprogs \
+  libglib2.0-dev libpixman-1-dev zlib1g-dev libfdt-dev libjpeg-dev \
+  libx264-dev libx265-dev libavcodec-dev libavutil-dev exfatprogs \
   python3-venv exiftool
+
+# macOS (Homebrew)
+brew install ninja pkg-config glib pixman jpeg-turbo x264 x265 ffmpeg dtc
 ```
 
-### 2. Build QEMU and Synthetic Sensor Input
+### 2. Build Unified QEMU 11.1.1, Trace Plugin & Synthetic Sensor Input
 
 ```bash
 git clone --branch main https://github.com/YCX81/z8-qemu.git
@@ -146,16 +157,26 @@ python -m pip install -r requirements.txt
 python -m pip install -r requirements-capture.txt
 python -m pip install -r requirements-c10.txt
 
-# Downloads official QEMU 10.2.4, verifies SHA-256, applies the root qemu/ Z8 board overlay, and compiles
-python tools/build.py --work-dir "$HOME/.local/share/nikon-z8-qemu/work" --jobs 4
+# Downloads official QEMU 11.1.1, verifies SHA-256, applies qemu/ + qemu/overlay/ Step 1-3 stack,
+# and compiles qemu-system-aarch64 + libz8trace.{so,dylib}
+python tools/build.py --jobs 4
 
 # Generates the synthetic Bayer sensor frame at .local/input.raw
 python tools/make_cmos.py
 
-# Firmware-free contract check
+# Firmware-free unit, C11 ASan/UBSan, and live QEMU 11.1.1 QTest/QMP contract checks
 sh tests/run.sh
-python tests/check_z8_machine.py \
-  --qemu "$HOME/.local/share/nikon-z8-qemu/work/build/qemu-system-aarch64"
+python tools/smoke_qemu.py .build/build/qemu-system-aarch64
+python tests/check_z8_machine.py --qemu .build/build/qemu-system-aarch64
+python tests/test_unified_11_qemu.py --qemu .build/build/qemu-system-aarch64 --output .local/u11-check
+```
+
+### 2b. Launch the Built-In Interactive Lab Workstation (`lab/`)
+
+```bash
+cd lab
+./start_lab.sh --main /path/to/your/z8-main.bin --raw ../.local/input.raw --port 8788
+# Open http://127.0.0.1:8788/ in your browser (see lab/README.zh-CN.md for full API & hardware controls)
 ```
 
 ### 3. Prepare the Nikon Z8 C3.11 `MAIN` Image
@@ -242,4 +263,4 @@ python tools/z8_slots_acceptance.py --slots 64 --phase restore --gui photo \
 1. **Never flash derived `MAIN` files** to a camera; keep proprietary firmware, keys, and `ZF_GRAIN.BIN` in `.local/` or outside Git and run `python -B tools/audit_publication.py` before committing.
 2. **Always use fresh `--output` directories** and inspect `result.json`, not just exit code `0`.
 3. **Complete Guides**: [Detailed Feature & V71.7-r7 Emulation Reference (EN)](docs/features-and-usage.md) · [V71.7-r7 详细功能与仿真验证手册 (简体中文)](docs/features-and-usage.zh-CN.md) · [Build Details](docs/build.md) · [Firmware Input](docs/firmware.md) · [C32/C64 Slots](docs/z8-c32.md) · [RAW Capture Probe](docs/z8-capture-probe.md) · [Per-Photo & F0 Audit](docs/z8-photo-audit.md) · [Publication Policy](docs/publication.md).
-4. **Upstream & License**: Forked from [WonderLantern/z9-qemu](https://github.com/WonderLantern/z9-qemu), pinned to [QEMU 10.2.4](https://www.qemu.org/), using [LibRaw](https://github.com/LibRaw/LibRaw). Licensed under `GPL-2.0-or-later` ([COPYING](COPYING), [NOTICE.md](NOTICE.md)).
+4. **Upstream & License**: Built on [QEMU 11.1.1](https://www.qemu.org/) integrating [WonderLantern/z8-qemu](https://github.com/WonderLantern/z8-qemu), EXPEED 7 peripherals ported from [WonderLantern/z63-qemu](https://github.com/WonderLantern/z63-qemu), and heritage from [WonderLantern/z9-qemu](https://github.com/WonderLantern/z9-qemu); uses [LibRaw](https://github.com/LibRaw/LibRaw). Licensed under `GPL-2.0-or-later` ([COPYING](COPYING), [NOTICE.md](NOTICE.md)).

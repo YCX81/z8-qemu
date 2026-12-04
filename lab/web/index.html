@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nikon Z8 实时交互测试台 · Pre-Flash Lab</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="nikon-badge">Z8</span>
+      <div>
+        <h1>Nikon Z8 实时交互测试台</h1>
+        <p id="fw-subtitle">加载中...</p>
+      </div>
+    </div>
+    <div class="telemetry">
+      <span id="phase-pill" class="pill pill-boot">启动中</span>
+      <span id="qemu-ver-pill" class="pill pill-muted">QEMU 11.1.1</span>
+      <span id="stream-pill" class="pill pill-muted">SHM 0 fps</span>
+      <span class="metric">vT <strong id="m-vt">0.0s</strong></span>
+      <span class="metric">速率 <strong id="m-speed">×0.00</strong></span>
+      <span class="metric">LCD <strong id="m-lcd">0</strong></span>
+      <span class="metric">RAW <strong id="m-raw">0</strong></span>
+      <span id="b-z8unk" class="safety ok">Z8_UNK 0</span>
+      <span id="b-z9unk" class="safety ok">Z9_UNK 0</span>
+      <span id="b-panic" class="safety ok">PANIC 0</span>
+      <span id="b-err" class="safety ok">ERR 0</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left: Camera Monitor + Physical Controls -->
+    <section class="camera-pane">
+      <div class="lcd-bezel">
+        <div class="lcd-topbar">
+          <span class="lcd-label">REAR LCD · 1024×682</span>
+          <span id="menu-crumb" class="menu-crumb">等待引导...</span>
+          <div class="lcd-actions">
+            <a id="btn-shot" class="mini-btn" href="/api/screenshot.png" download>保存截屏 PNG</a>
+            <a id="btn-audio-wav" class="mini-btn" href="/api/audio.wav" download title="下载 QEMU 48 kHz 立体声 WAV 音频">音频 WAV</a>
+            <button id="btn-stop" class="mini-btn danger">停止 QEMU</button>
+          </div>
+        </div>
+        <div class="lcd-stage">
+          <img id="lcd-stream" alt="Nikon Z8 Live Display">
+          <div id="boot-overlay" class="boot-overlay">
+            <div class="spinner"></div>
+            <div id="boot-text" class="boot-text">正在启动 Nikon Z8 固件...</div>
+            <div class="boot-sub">首次冷启动需约 30–60 秒完成硬件与镜头握手，随后直接零停顿出图</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera Control Deck -->
+      <div class="controls-deck">
+        <div class="ctrl-group left-btns">
+          <div class="group-title">机身功能键</div>
+          <div class="btn-grid-2">
+            <button class="cam-btn" data-key="menu">MENU <kbd>M</kbd></button>
+            <button class="cam-btn" data-key="playback">PLAY <kbd>P</kbd></button>
+            <button class="cam-btn" data-key="j">i 菜单 <kbd>I</kbd></button>
+            <button class="cam-btn rec-btn" data-key="rec" title="回放页按 REC 播放实况照片">● REC <kbd>V</kbd></button>
+          </div>
+          <div class="btn-grid-1">
+            <button class="cam-btn" id="btn-half-toggle">半按快门 <kbd>H</kbd></button>
+          </div>
+          <div class="mode-switch">
+            <span class="mode-label">拍摄拨杆</span>
+            <div class="seg">
+              <button id="btn-mode-photo" class="seg-btn active">📷 照片</button>
+              <button id="btn-mode-movie" class="seg-btn">🎬 视频</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ctrl-group dpad-group">
+          <div class="group-title">方向键 &amp; OK <span class="hint">(支持键盘方向键 / WASD / Enter)</span></div>
+          <div class="dpad">
+            <span></span>
+            <button class="cam-btn dpad-btn" data-key="up">▲ <kbd>↑</kbd></button>
+            <span></span>
+            <button class="cam-btn dpad-btn" data-key="left">◀ <kbd>←</kbd></button>
+            <button class="cam-btn ok-btn" data-key="ok">OK <kbd>↵</kbd></button>
+            <button class="cam-btn dpad-btn" data-key="right">▶ <kbd>→</kbd></button>
+            <span></span>
+            <button class="cam-btn dpad-btn" data-key="down">▼ <kbd>↓</kbd></button>
+            <span></span>
+          </div>
+        </div>
+
+        <div class="ctrl-group shutter-group">
+          <div class="group-title">快门与刷机前快捷测试</div>
+          <div class="shutter-row">
+            <button id="btn-shutter" class="shutter-btn">
+              <span>快门拍照</span>
+              <kbd>Space</kbd>
+            </button>
+            <button id="btn-release" class="cam-btn">释放快门 <kbd>R</kbd></button>
+          </div>
+          <div class="quick-row">
+            <span class="q-label">语言</span>
+            <button class="chip" data-lang="zh-CN">简体中文</button>
+            <button class="chip" data-lang="en">EN</button>
+            <button class="chip" data-lang="ja">日本語</button>
+          </div>
+          <div class="quick-row">
+            <span class="q-label">电源</span>
+            <button class="chip" data-ev="7">息屏 ev=7</button>
+            <button class="chip" data-ev="8">取消 ev=8</button>
+            <button class="chip" data-ev="15">唤醒 ev=15</button>
+          </div>
+          <div class="quick-row">
+            <span class="q-label">模式</span>
+            <button class="chip" id="btn-exp-minus" title="切到 M 手动档 (推荐用于虚拟快门实拍)">MODE - (A→M)</button>
+            <button class="chip" id="btn-exp-plus">MODE +</button>
+          </div>
+          <div class="quick-row">
+            <span class="q-label">卡槽</span>
+            <button class="chip" id="btn-card-pull">拔出 CFx</button>
+            <button class="chip" id="btn-card-insert">插入 CFx</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Diagnostics / Firmware & Card / Logs -->
+    <aside class="side-pane">
+      <nav class="tabs">
+        <button class="tab active" data-tab="diag">实时诊断</button>
+        <button class="tab" data-tab="periph">外设 &amp; 图源</button>
+        <button class="tab" data-tab="card">固件与虚拟卡</button>
+        <button class="tab" data-tab="logs">事件与日志</button>
+      </nav>
+
+      <!-- Tab 1: Diagnostics -->
+      <div id="tab-diag" class="tab-panel active">
+        <div class="card">
+          <h3>固件 &amp; 菜单状态</h3>
+          <div id="diag-general" class="kv-grid"></div>
+        </div>
+        <div class="card">
+          <h3>NoFenestra / 硬件门控</h3>
+          <div id="diag-nf" class="kv-grid"></div>
+        </div>
+        <div class="card">
+          <h3>V71.7 Layer 0 &amp; 3D LUT</h3>
+          <div id="diag-lut" class="kv-grid"></div>
+        </div>
+        <div class="card">
+          <h3>实况照片 (Live Photo)</h3>
+          <div id="diag-live" class="kv-grid"></div>
+        </div>
+        <div class="card">
+          <h3>实况回放 (Playback · REC)</h3>
+          <div id="diag-pb" class="kv-grid"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: EXPEED 7 Peripherals, Dynamic Bayer & AI Bridge -->
+      <div id="tab-periph" class="tab-panel">
+        <div class="card">
+          <h3>动态传感器图源 (Dynamic Bayer Live)</h3>
+          <p class="small-note">无需重启 QEMU，直接通过 seqlock 共享内存向 Z8 ISP 实时注入 12-bit RGGB 传感器画面。</p>
+          <div class="chip-grid">
+            <button class="chip bayer-chip active" data-bayer="default">原生彩条</button>
+            <button class="chip bayer-chip" data-bayer="colorchecker">24色 ColorChecker</button>
+            <button class="chip bayer-chip" data-bayer="night_hdf">夜景光斑 HDF</button>
+            <button class="chip bayer-chip" data-bayer="portrait">人像测试</button>
+            <button class="chip bayer-chip" data-bayer="bird_sky">蓝天飞鸟</button>
+            <button class="chip bayer-chip" data-bayer="gradient">色带渐变</button>
+          </div>
+          <div class="upload-row" style="margin-top:8px;">
+            <input id="inp-bayer-file" type="file" accept="image/png,image/jpeg,image/webp">
+            <button id="btn-upload-bayer" class="mini-btn">直灌传感器</button>
+          </div>
+          <div id="bayer-msg" class="small-note"></div>
+          <div id="periph-bayer" class="kv-grid"></div>
+        </div>
+
+        <div class="card">
+          <h3>眼控 EVF &amp; 虚拟 Z 卡口镜头</h3>
+          <div class="quick-row" style="margin-bottom:6px;">
+            <span class="q-label">眼控</span>
+            <button id="btn-eye-lcd" class="chip active">背屏 LCD (远离)</button>
+            <button id="btn-eye-evf" class="chip">取景器 EVF (贴眼)</button>
+          </div>
+          <div class="quick-row" style="margin-bottom:6px;">
+            <span class="q-label">镜头</span>
+            <button id="btn-lens-mount" class="chip active">装上 Z 10-1000 f/1</button>
+            <button id="btn-lens-unmount" class="chip">卸下镜头</button>
+          </div>
+          <div class="quick-row" style="margin-bottom:6px;">
+            <span class="q-label">焦距</span>
+            <button class="chip" data-focal="24">24mm</button>
+            <button class="chip" data-focal="50">50mm</button>
+            <button class="chip" data-focal="85">85mm</button>
+            <button class="chip" data-focal="200">200mm</button>
+            <button class="chip" data-focal="600">600mm</button>
+          </div>
+          <div class="slider-row">
+            <input id="rng-focal" type="range" min="10" max="1000" step="1" value="50">
+            <span id="lbl-focal" class="slider-val">50 mm</span>
+          </div>
+          <div id="periph-eye-lens" class="kv-grid"></div>
+        </div>
+
+        <div class="card">
+          <h3>机身 6 轴 IMU (ICM-42688-P)</h3>
+          <div class="chip-grid" style="margin-bottom:8px;">
+            <button class="chip imu-chip active" data-imu-mg="0:0:1000" data-imu-dps="0:0:0">水平静止</button>
+            <button class="chip imu-chip" data-imu-mg="1000:0:0" data-imu-dps="0:0:0">竖拍 90°</button>
+            <button class="chip imu-chip" data-imu-mg="0:1000:0" data-imu-dps="0:0:0">俯拍 90°</button>
+            <button class="chip imu-chip" data-imu-mg="0:0:1000" data-imu-dps="0:0:15000">横向摇拍</button>
+            <button class="chip imu-chip" data-imu-mg="0:0:1000" data-imu-dps="sine">手持微抖</button>
+          </div>
+          <div id="periph-imu" class="kv-grid"></div>
+        </div>
+
+        <div class="card">
+          <h3>USB-C (DWC3 / USBIP)</h3>
+          <div class="quick-row" style="margin-bottom:6px;">
+            <span class="q-label">USB</span>
+            <button id="btn-usb-plug" class="chip">插入 USB-C 线</button>
+            <button id="btn-usb-unplug" class="chip active">拔出 USB-C 线</button>
+          </div>
+          <div id="usbip-cmd" class="code-hint">USB/IP 就绪后将在此显示 PTP 连接命令</div>
+          <div id="periph-usb-ai" class="kv-grid"></div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Firmware & Virtual Card -->
+      <div id="tab-card" class="tab-panel">
+        <div class="card">
+          <h3>切换固件 / 虚拟卡模式</h3>
+          <label class="field">
+            <span>选择固件 (MAIN)</span>
+            <select id="sel-firmware"></select>
+          </label>
+          <label class="field">
+            <span>自定义固件路径（可选）</span>
+            <input id="inp-firmware" type="text" placeholder="/path/to/z8-c311-main.bin">
+          </label>
+          <label class="field">
+            <span>虚拟卡预设</span>
+            <select id="sel-card-mode">
+              <option value="nofenestra">NoFenestra 卡（ZF_GRAIN + 示例 .cube）</option>
+              <option value="fenestra">Fenestra 完整插件卡（STARTUP + 5 .wlm）</option>
+              <option value="blank">空白卡（测试 NO_CARD Safe Bypass）</option>
+              <option value="safeflag">SAFE.FLAG 卡（测试物理安全旁路）</option>
+              <option value="none">不挂载存储卡</option>
+            </select>
+          </label>
+          <div class="reboot-actions">
+            <button id="btn-reboot-keep" class="action-btn primary">冷重启（保留卡 · 测持久化）</button>
+            <button id="btn-reboot-fresh" class="action-btn accent">全新启动（重建虚拟卡）</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>导入自定义 .cube 3D LUT</h3>
+          <p class="small-note">上传后将写入 <code>FENESTRA/LUTS/Custom/</code>，点击上方“冷重启（保留卡）”即可在菜单里选择测试。</p>
+          <div class="upload-row">
+            <input id="inp-lut-file" type="file" accept=".cube">
+            <button id="btn-upload-lut" class="mini-btn">上传到卡</button>
+          </div>
+          <div id="upload-msg" class="small-note"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h3>虚拟卡文件浏览器</h3>
+            <button id="btn-refresh-card" class="mini-btn">刷新列表</button>
+          </div>
+          <div id="card-file-list" class="file-list">点击“刷新列表”查看虚拟卡内文件</div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Logs -->
+      <div id="tab-logs" class="tab-panel">
+        <div class="card">
+          <h3>交互操作记录</h3>
+          <div id="event-log" class="log-box"></div>
+        </div>
+        <div class="card">
+          <h3>QEMU stderr 尾部日志</h3>
+          <pre id="stderr-log" class="log-box mono"></pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

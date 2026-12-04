@@ -9,7 +9,7 @@ static uint16_t lduw_le_p(const void *p) {
     const uint8_t *b = p;
     return b[0] | ((uint16_t)b[1] << 8);
 }
-#include "../qemu/nikon-raw-pixels.h"
+#include "../qemu/nikon-z8-raw-pixels.h"
 int main(void) {
     const uint8_t red[8] = {255,15,0,0,0,0,0,0};
     const uint8_t white[8] = {255,15,255,15,255,15,255,15};

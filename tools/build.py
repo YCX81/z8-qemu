@@ -1,40 +1,58 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Fetch verified upstream QEMU, apply the source overlay, and build AArch64 TCG."""
+"""Fetch verified upstream QEMU 11.1.1, apply the unified Z8 overlay, and build AArch64 TCG."""
 import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '10.2.4'
-SHA256 = '821b545b92f165e57dddccac5077d76d4d436a226595b8813ad59306bbfd0746'
+VERSION = '11.1.1'
+SHA256 = '079ffbff8a7111bbc89022107cbabf3bbfd614d5fc9d7cc675991196aca12482'
 DOWNLOAD_TIMEOUT_SECONDS = 30
 DOWNLOAD_DEADLINE_SECONDS = 120
 DOWNLOAD_ATTEMPTS = 3
-SOURCES = ['qemu/nikon-z9-lab.c','qemu/nikon-z9-pixels.h','qemu/nikon-raw-pixels.h','qemu/prepare_source.py']
-SOURCES.append('qemu/arm-service-events.patch')
-SOURCES.append('qemu/nikon-persistent-media.h')
-SOURCES.append('qemu/nikon-sensor-tag.h')
-SOURCES.append('qemu/nikon-buffer-ownership.h')
-SOURCES.append('qemu/nikon-expeed-lossless.h')
-SOURCES.extend(['qemu/nikon-producer-journal.h','qemu/nikon-producer-journal-qemu.h'])
-SOURCES.append('qemu/designware-dma.patch')
-SOURCES.append('qemu/nvme-completion-trace.patch')
-SOURCES.append('qemu/nvme-audit-state.patch')
-SOURCES.extend('qemu/' + name for name in (
-    'nikon-z9-pcie.h', 'nikon-z9-d980.h', 'nikon-z9-jpeg.h',
-    'nikon-z9-capture-nv16.h', 'nikon-z9-thumbnail-nv16.h'))
+SOURCES = [
+    'qemu/nikon-z8-lab.c',
+    'qemu/nikon-z8-pixels.h',
+    'qemu/nikon-z8-raw-pixels.h',
+    'qemu/nikon-z8-pcie.h',
+    'qemu/nikon-z8-d980.h',
+    'qemu/nikon-z8-jpeg.h',
+    'qemu/nikon-z8-jpegdec.h',
+    'qemu/nikon-z8-wave5.h',
+    'qemu/nikon-wave5-codec.h',
+    'qemu/nikon-wave5-decode.h',
+    'qemu/nikon-z8-audio-tx.h',
+    'qemu/nikon-z8-stm32.h',
+    'qemu/nikon-z8-toplcd.h',
+    'qemu/nikon-expeed-dsp-boot.h',
+    'qemu/nikon-expeed-lossless.h',
+    'qemu/prepare_source.py',
+    'qemu/apply_unified_11.py',
+    'qemu/overlay/nikon-z8-scanout-live.h',
+    'qemu/overlay/nikon-z8-dynamic-bayer.h',
+    'qemu/overlay/nikon-z8-imu.h',
+    'qemu/overlay/nikon-z8-lens.h',
+    'qemu/overlay/nikon-z8-dwc3.h',
+    'qemu/overlay/nikon-z8-usb.h',
+    'qemu/overlay/nikon-z8-usbhost.h',
+    'plugins/z8trace.c',
+]
+
 
 def digest(path):
     h = hashlib.sha256()
     with path.open('rb') as f:
-        while chunk := f.read(1024*1024): h.update(chunk)
+        while chunk := f.read(1024 * 1024):
+            h.update(chunk)
     return h.hexdigest()
 
 
@@ -49,7 +67,7 @@ def verified_archive(work, supplied=None):
         raise RuntimeError('Upstream QEMU archive SHA-256 mismatch')
     url = f'https://download.qemu.org/qemu-{VERSION}.tar.xz'
     for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
-        print(f'Downloading original upstream QEMU ({attempt}/{DOWNLOAD_ATTEMPTS})', flush=True)
+        print(f'Downloading original upstream QEMU {VERSION} ({attempt}/{DOWNLOAD_ATTEMPTS})', flush=True)
         temporary = None
         try:
             # Keep a previous cache untouched until a complete replacement is verified.
@@ -78,19 +96,68 @@ def verified_archive(work, supplied=None):
                 temporary.unlink(missing_ok=True)
 
 
+def _build_env():
+    env = os.environ.copy()
+    if sys.platform == 'darwin':
+        hb_pc = [
+            '/opt/homebrew/opt/jpeg-turbo/lib/pkgconfig',
+            '/opt/homebrew/lib/pkgconfig',
+            '/usr/local/opt/jpeg-turbo/lib/pkgconfig',
+            '/usr/local/lib/pkgconfig',
+        ]
+        existing = env.get('PKG_CONFIG_PATH', '')
+        parts = [p for p in hb_pc if Path(p).is_dir()]
+        if existing:
+            parts.append(existing)
+        if parts:
+            env['PKG_CONFIG_PATH'] = ':'.join(parts)
+    return env
+
+
+def build_trace_plugin(source, build, env):
+    plugin_src = ROOT / 'plugins/z8trace.c'
+    inc_dir = source / 'include/plugins'
+    if not plugin_src.is_file() or not inc_dir.is_dir():
+        return None
+    out_ext = '.dylib' if sys.platform == 'darwin' else '.so'
+    out_path = build / f'libz8trace{out_ext}'
+    try:
+        glib_cflags = subprocess.check_output(['pkg-config', '--cflags', 'glib-2.0'], env=env, text=True).split()
+        glib_libs = subprocess.check_output(['pkg-config', '--libs', 'glib-2.0'], env=env, text=True).split()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    flags = ['-dynamiclib', '-undefined', 'dynamic_lookup'] if sys.platform == 'darwin' else ['-shared']
+    cmd = [
+        env.get('CC', 'cc').split()[0],
+        '-std=c11', '-O2', '-fPIC', '-fvisibility=hidden',
+        *flags,
+        f'-I{inc_dir}',
+        *glib_cflags,
+        str(plugin_src),
+        '-o', str(out_path),
+    ]
+    if sys.platform != 'darwin':
+        cmd += glib_libs
+    subprocess.run(cmd, env=env, check=True)
+    return out_path
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--work-dir',type=Path,default=ROOT/'.build')
-    p.add_argument('--archive',type=Path,help='Optional pre-downloaded original upstream tarball')
-    p.add_argument('--jobs',type=int,default=4)
+    p.add_argument('--work-dir', type=Path, default=ROOT / '.build')
+    p.add_argument('--archive', type=Path, help='Optional pre-downloaded original upstream tarball')
+    p.add_argument('--jobs', type=int, default=4)
+    p.add_argument('--prepare-only', action='store_true', help='Extract and apply overlay without compiling')
     a = p.parse_args()
-    if os.name == 'nt': p.error('Build in Linux or an explicitly selected WSL distribution')
-    if not 1 <= a.jobs <= 64: p.error('--jobs must be 1..64')
+    if os.name == 'nt':
+        p.error('Build in Linux, macOS, or an explicitly selected WSL distribution')
+    if not 1 <= a.jobs <= 64:
+        p.error('--jobs must be 1..64')
     work = a.work_dir.resolve()
-    work.mkdir(parents=True,exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
     archive = verified_archive(work, a.archive)
-    source = work/f'qemu-{VERSION}'
-    marker = source/'.wonderlantern-extracted'
+    source = work / f'qemu-{VERSION}'
+    marker = source / '.wonderlantern-extracted'
     if not marker.exists() or marker.read_text().strip() != SHA256:
         def source_filter(member, destination):
             # Upstream EDK2 contains host-header links for a separate ROM build.
@@ -100,20 +167,56 @@ def main():
                 return tarfile.data_filter(member, destination)
             except (tarfile.AbsoluteLinkError, tarfile.LinkOutsideDestinationError):
                 return None
-        with tarfile.open(archive,'r:xz') as t: t.extractall(work,filter=source_filter)
-        marker.write_text(SHA256+'\n')
-    subprocess.run(['python3',str(ROOT/'qemu/prepare_source.py'),str(source)],check=True)
-    build = work/'build'
+        with tarfile.open(archive, 'r:xz') as t:
+            t.extractall(work, filter=source_filter)
+        marker.write_text(SHA256 + '\n')
+    subprocess.run(['python3', str(ROOT / 'qemu/prepare_source.py'), str(source)], check=True)
+    if a.prepare_only:
+        print('Prepared unified QEMU 11.1.1 source tree: ' + str(source), flush=True)
+        return
+    build = work / 'build'
     build.mkdir(exist_ok=True)
-    options = ['--target-list=aarch64-softmmu','--without-default-devices','--disable-docs','--disable-tools','--disable-user','--disable-werror','--disable-gtk','--disable-sdl','--disable-vnc','--disable-opengl','--disable-guest-agent','--disable-slirp','--disable-rust','--disable-debug-info']
-    if not (build/'build.ninja').exists(): subprocess.run([str(source/'configure'),*options],cwd=build,check=True)
-    subprocess.run(['ninja','-j',str(a.jobs),'qemu-system-aarch64'],cwd=build,check=True)
-    binary = build/'qemu-system-aarch64'
-    manifest = dict(qemu_version=VERSION,upstream_archive_sha256=SHA256,binary=str(binary),binary_sha256=digest(binary),sources={name:digest(ROOT/name) for name in SOURCES},configure=options)
-    destination = ROOT/'.local/build-manifest.json'
+    env = _build_env()
+    options = [
+        '--target-list=aarch64-softmmu',
+        '--disable-docs',
+        '--disable-tools',
+        '--disable-user',
+        '--disable-werror',
+        '--disable-gtk',
+        '--disable-sdl',
+        '--disable-vnc',
+        '--disable-opengl',
+        '--disable-guest-agent',
+        '--disable-slirp',
+        '--disable-rust',
+        '--disable-debug-info',
+        '--enable-plugins',
+    ]
+    if sys.platform == 'darwin':
+        options.extend(['--disable-cocoa', '--disable-pvg'])
+        py = shutil.which('python3.11') or shutil.which('python3.14') or sys.executable
+        options.insert(0, f'--python={py}')
+    if not (build / 'build.ninja').exists():
+        subprocess.run([str(source / 'configure'), *options], cwd=build, env=env, check=True)
+    subprocess.run(['ninja', '-j', str(a.jobs), 'qemu-system-aarch64'], cwd=build, env=env, check=True)
+    binary = build / 'qemu-system-aarch64'
+    plugin = build_trace_plugin(source, build, env)
+    manifest = dict(
+        qemu_version=VERSION,
+        upstream_archive_sha256=SHA256,
+        binary=str(binary),
+        binary_sha256=digest(binary),
+        trace_plugin=str(plugin) if plugin and plugin.exists() else None,
+        sources={name: digest(ROOT / name) for name in SOURCES},
+        configure=options,
+    )
+    destination = ROOT / '.local/build-manifest.json'
     destination.parent.mkdir(exist_ok=True)
-    destination.write_text(json.dumps(manifest,indent=2),encoding='utf-8')
-    subprocess.run([str(binary),'--version'],check=True)
-    print('Build manifest: '+str(destination),flush=True)
+    destination.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    subprocess.run([str(binary), '--version'], check=True)
+    print('Build manifest: ' + str(destination), flush=True)
 
-if __name__ == '__main__': main()
+
+if __name__ == '__main__':
+    main()

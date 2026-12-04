@@ -135,7 +135,7 @@ def run(firmware, binary, output, seconds, *, bootstrap_fixture=False, bus_windo
     identity = validate_firmware(firmware, profile)
     binary_sha = sha256(binary)
     output = create_output(output)
-    source_paths = [Path(__file__).resolve(), ROOT / 'qemu/nikon-z9-lab.c', PROFILE]
+    source_paths = [Path(__file__).resolve(), ROOT / 'qemu/nikon-z8-lab.c', PROFILE]
     properties = ['bootstrap-fixtures=on'] if bootstrap_fixture else []
     if bus_window_fixture:
         properties.append('bus-window-fixture=on')
@@ -212,9 +212,9 @@ def run(firmware, binary, output, seconds, *, bootstrap_fixture=False, bus_windo
                   profile=profile, firmware=str(firmware), firmware_identity=identity,
                   qemu=str(binary), qemu_sha256=binary_sha,
                   sources_sha256={str(path): sha256(path) for path in source_paths},
-                  machine=MACHINE, machine_properties=properties, parent_machine='nikon-z9-lab',
+                  machine=MACHINE, machine_properties=properties, parent_machine='nikon-z8-full-lab',
                   assumptions=assumptions,
-                  unknown_log_marker='Z9_UNKNOWN (inherited strict parent handler)',
+                  unknown_log_marker='Z8_UNKNOWN (strict parent handler)',
                   ram_mib=1024, cpus=4, runtime_limit_seconds=seconds,
                   menu_verified=False, camera_acceptance=False, physical_hardware_verified=False,
                   firmware_patches=[], guest_ram_patches=[], cpu_register_redirection=False,
@@ -321,7 +321,7 @@ def run(firmware, binary, output, seconds, *, bootstrap_fixture=False, bus_windo
         log_path = output / 'stderr.log'
         if log_path.exists():
             result['unknown_accesses'] = [line for line in log_path.read_text(errors='replace').splitlines()
-                                         if 'Z9_UNKNOWN' in line or 'Z9_ACCESS_CONTEXT' in line]
+                                         if 'Z8_UNKNOWN' in line or 'Z9_UNKNOWN' in line or 'Z8_ACCESS_CONTEXT' in line or 'Z9_ACCESS_CONTEXT' in line]
             if result['unknown_accesses'] and result['error'] is None:
                 result['stop_reason'] = 'unknown_mmio'
         (output / 'result.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')

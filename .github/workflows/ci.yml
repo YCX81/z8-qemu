@@ -7,11 +7,11 @@ permissions:
 jobs:
   synthetic-and-build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       CCACHE_DIR: ${{ github.workspace }}/.build/ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
-      CCACHE_MAXSIZE: 500M
+      CCACHE_MAXSIZE: 750M
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,38 +22,33 @@ jobs:
       - name: Dependencies
         run: |
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y build-essential ccache ninja-build patch pkg-config libglib2.0-dev libpixman-1-dev zlib1g-dev libfdt-dev libjpeg-dev exfatprogs
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y \
+            build-essential ccache ninja-build patch pkg-config \
+            libglib2.0-dev libpixman-1-dev zlib1g-dev libfdt-dev \
+            libjpeg-dev libx264-dev libx265-dev libavcodec-dev libavutil-dev exfatprogs
           python -m pip install --retries 3 --timeout 30 -r requirements-capture.txt
       - name: Reviewed source and history
         run: python tools/audit_publication.py
-      - name: Synthetic contracts
+      - name: Synthetic contracts and C11 unit tests
         run: sh tests/run.sh
-      - name: Cache pinned upstream archive
+      - name: Cache pinned upstream QEMU 11.1.1 archive
         uses: actions/cache@v4
         with:
-          path: .build/qemu-10.2.4.tar.xz
-          key: qemu-10.2.4-821b545b92f165e57dddccac5077d76d4d436a226595b8813ad59306bbfd0746
+          path: .build/qemu-11.1.1.tar.xz
+          key: qemu-11.1.1-079ffbff8a7111bbc89022107cbabf3bbfd614d5fc9d7cc675991196aca12482
       - name: Restore compiler cache for main and PR checks
         if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: actions/cache/restore@v4
         with:
           path: .build/ccache
-          key: ccache-v1-${{ runner.os }}-${{ runner.arch }}-qemu10.2.4-${{ hashFiles('tools/build.py', '.github/workflows/ci.yml') }}-${{ github.sha }}
-          restore-keys: ccache-v1-${{ runner.os }}-${{ runner.arch }}-qemu10.2.4-${{ hashFiles('tools/build.py', '.github/workflows/ci.yml') }}-
-      - name: Build pinned QEMU overlay
+          key: ccache-v2-${{ runner.os }}-${{ runner.arch }}-qemu11.1.1-${{ hashFiles('tools/build.py', '.github/workflows/ci.yml') }}-${{ github.sha }}
+          restore-keys: ccache-v2-${{ runner.os }}-${{ runner.arch }}-qemu11.1.1-${{ hashFiles('tools/build.py', '.github/workflows/ci.yml') }}-
+      - name: Build unified QEMU 11.1.1 overlay
         env:
           CC: ccache gcc
           CXX: ccache g++
         run: python tools/build.py --jobs 2
-      - name: Bounded producer journal real transactions
-        run: python tests/test_z8_producer_journal.py --qemu .build/build/qemu-system-aarch64 --output .local/producer-journal-ci
-      - name: Output ownership and F0 actual transactions
-        run: |
-          python tests/test_z8_buffer_ownership.py --qemu .build/build/qemu-system-aarch64 --output .local/output-owner-ci
-          python tests/test_z8_lossless14.py --qemu .build/build/qemu-system-aarch64 --output .local/lossless14-ci
-      - name: Exact wide internal control transactions
-        run: python -O tests/test_z8_d980_wide_internal.py --qemu .build/build/qemu-system-aarch64 --output .local/d980-wide-ci
-      - name: Firmware-free realization
+      - name: Firmware-free machine realization
         run: python tools/smoke_qemu.py .build/build/qemu-system-aarch64
       - name: Z8 registration and strict unknown access
         run: python tests/check_z8_machine.py --qemu .build/build/qemu-system-aarch64
@@ -63,9 +58,11 @@ jobs:
           python tests/test_z8_storage_control.py --qemu .build/build/qemu-system-aarch64
       - name: Authored service-core event program
         run: python tools/check_service_events.py --qemu .build/build/qemu-system-aarch64 --output .local/service-events-ci
+      - name: Unified QEMU 11.1.1 Step 1-3 QTest/QMP integration
+        run: python tests/test_unified_11_qemu.py --qemu .build/build/qemu-system-aarch64 --output .local/unified-11-ci
       - name: Save main compiler cache after checks
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
         with:
           path: .build/ccache
-          key: ccache-v1-${{ runner.os }}-${{ runner.arch }}-qemu10.2.4-${{ hashFiles('tools/build.py', '.github/workflows/ci.yml') }}-${{ github.sha }}
+          key: ccache-v2-${{ runner.os }}-${{ runner.arch }}-qemu11.1.1-${{ hashFiles('tools/build.py', '.github/workflows/ci.yml') }}-${{ github.sha }}

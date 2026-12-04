@@ -70,7 +70,7 @@ class DecoderTests(unittest.TestCase):
 
 class FakeQMP:
     def __init__(self, root, tagged=False):
-        self.root = root; self.calls = []; self.changed_after_save = None
+        self.root = Path(root).resolve(); self.calls = []; self.changed_after_save = None
         self.status = {'running': False, 'status': 'debug'}
         self.short_save = False
         width, height = (64, 16) if tagged else (4, 2)
@@ -111,7 +111,7 @@ class FakeQMP:
 class CaptureTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
+        self.root = Path(folder.name).resolve()
         self.g = SimpleNamespace(out=self.root, qmp=FakeQMP(self.root))
         self.guard = patch.object(pixels, 'load_bindings', return_value={'main_sha256': 'a' * 64})
         self.guard.start(); self.addCleanup(self.guard.stop)

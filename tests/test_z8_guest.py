@@ -29,7 +29,7 @@ class GuestIdentity(unittest.TestCase):
 
     def test_wrong_firmware_is_rejected_before_output_creation(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             bad = root / 'wrong.bin'; bad.write_bytes(b'not a firmware')
             with self.assertRaises(ValueError):
                 z8_guest.Guest(bad, bad, bad, root / 'out', properties=[])
@@ -37,7 +37,7 @@ class GuestIdentity(unittest.TestCase):
 
     def test_command_binds_z8_and_explicit_properties(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             firmware = root / 'authored.bin'; firmware.write_bytes(bytes.fromhex('1f2003d5') * 4)
             raw = root / 'scene.raw'; raw.write_bytes(b'synthetic-scene')
             binary = root / 'qemu'; binary.write_bytes(b'synthetic-binary')

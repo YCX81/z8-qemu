@@ -1,122 +1,216 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Integrate only this experimental board into a fresh QEMU 10.2.4 tree."""
+# Copyright (C) 2026 RdWing
+"""Install the Z8 source overlay in an explicitly selected QEMU 11.1.1 tree."""
 from pathlib import Path
 import argparse
-import shutil
-import subprocess
+import hashlib
+import json
+import re
 
-p = argparse.ArgumentParser()
-p.add_argument('source', type=Path)
-a = p.parse_args()
-root = a.source.resolve()
-if root.name != 'qemu-10.2.4' or not (root/'.wonderlantern-extracted').is_file():
-    p.error('expected the verified upstream tree created by tools/build.py')
-here = Path(__file__).resolve().parent
-# Refuse an unexpected or partially patched CPU tree. A reverse dry run
-# verifies an already applied patch; repeat builds must not silently skip it.
-patch = here / 'arm-service-events.patch'
-command = ['patch', '--batch', '--fuzz=0', '-p1', '-i', str(patch)]
-if subprocess.run(command + ['--forward', '--dry-run'], cwd=root,
-                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-    subprocess.run(command + ['--forward'], cwd=root, check=True)
-elif subprocess.run(command + ['--reverse', '--dry-run'], cwd=root,
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-    raise SystemExit('Unexpected ARM source: service event patch cannot be verified')
-dma_patch = here / 'designware-dma.patch'
-command = ['patch', '--batch', '--fuzz=0', '-p1', '-i', str(dma_patch)]
-if subprocess.run(command + ['--forward', '--dry-run'], cwd=root,
-                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-    subprocess.run(command + ['--forward'], cwd=root, check=True)
-elif subprocess.run(command + ['--reverse', '--dry-run'], cwd=root,
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-    raise SystemExit('Unexpected DesignWare source: DMA patch cannot be verified')
+HERE = Path(__file__).resolve().parent
 
-# Standard trace output is disabled by default. This patch observes original
-# NVMe backend/CQE completion without changing command or completion behavior.
-for name in ('nvme-completion-trace.patch', 'nvme-audit-state.patch'):
-    command = ['patch', '--batch', '--fuzz=0', '-p1', '-i', str(here / name)]
-    if subprocess.run(command + ['--forward', '--dry-run'], cwd=root,
-                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-        subprocess.run(command + ['--forward'], cwd=root, check=True)
-    elif subprocess.run(command + ['--reverse', '--dry-run'], cwd=root,
-                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-        raise SystemExit('Unexpected NVMe source: patch cannot be verified: ' + name)
-for overlay in here.glob('nikon-*'):
-    if overlay.suffix in ('.c', '.h'):
-        shutil.copyfile(overlay, root / 'hw/arm' / overlay.name)
-# QEMU 10.2.4's NVMe controller links spdm_socket_* helpers even when no
-# spdm_port is configured. NVME_PCI does not select the backend, so the
-# --without-default-devices build explicitly selects SPDM_SOCKET for linking.
-# This does not enable a Nikon authentication protocol or open a connection.
-for filename, marker, addition in [
-    ('hw/arm/Kconfig', 'config NIKON_Z9_LAB',
-     '\nconfig NIKON_Z9_LAB\n    bool\n    depends on AARCH64\n    select ARM_GIC\n    select PCI_EXPRESS_DESIGNWARE\n    select NVME_PCI\n    select SPDM_SOCKET\n'),
-    ('configs/devices/aarch64-softmmu/default.mak', 'CONFIG_NIKON_Z9_LAB=y',
-     '\nCONFIG_NIKON_Z9_LAB=y\n'),
-    # Separate, explicitly named diagnostic ROM data images. The minimal build
-    # otherwise omits QEMU's loader device; no board code/CPU patch is needed.
-    ('configs/devices/aarch64-softmmu/default.mak', 'CONFIG_GENERIC_LOADER=y',
-     '\nCONFIG_GENERIC_LOADER=y\n'),
-    ('configs/devices/aarch64-softmmu/default.mak', 'CONFIG_NVME_PCI=y',
-     '\nCONFIG_NVME_PCI=y\n'),
-]:
-    path = root / filename
-    body = path.read_text()
-    if marker not in body:
-        path.write_text(body + addition)
-path = root / 'hw/arm/Kconfig'
-body = path.read_text()
-block = body[body.index('config NIKON_Z9_LAB'):]
-if '    select PCI_EXPRESS_DESIGNWARE' not in block.split('\nconfig ', 1)[0]:
-    body = body.replace('config NIKON_Z9_LAB\n',
-                        'config NIKON_Z9_LAB\n    select PCI_EXPRESS_DESIGNWARE\n    select NVME_PCI\n    select SPDM_SOCKET\n', 1)
-    path.write_text(body)
-path = root / 'hw/arm/meson.build'
-body = path.read_text()
-line = "arm_ss.add(when: 'CONFIG_NIKON_Z9_LAB', if_true: files('nikon-z9-lab.c'))\n"
-if line not in body:
-    body = body.replace("hw_arch += {'arm': arm_ss}", line + "hw_arch += {'arm': arm_ss}")
-    path.write_text(body)
-jpeg_line = "arm_ss.add(when: 'CONFIG_NIKON_Z9_LAB', if_true: dependency('libjpeg', required: true))\n"
-body = path.read_text()
-if jpeg_line not in body:
-    path.write_text(body.replace("hw_arch += {'arm': arm_ss}",
-                                 jpeg_line + "hw_arch += {'arm': arm_ss}"))
+# Inherited integration fix: the ATU limit contains only the low address
+# word, so a DMA window above 4 GiB must retain the base's upper bits.
+DMA_OLD = '''    const uint64_t size   = (uint64_t)viewport->limit - base + 1;
+    const bool enabled    = viewport->cr[1] & DESIGNWARE_PCIE_ATU_ENABLE;'''
+DMA_NEW = '''    const uint64_t limit = (base & ~UINT64_C(0xffffffff)) | viewport->limit;
+    const uint64_t size = limit >= base ? limit - base + 1 : 0;
+    const bool enabled = size && (viewport->cr[1] & DESIGNWARE_PCIE_ATU_ENABLE);'''
+# Inherited integration fix: remove the breakpoint from every vCPU even
+# when it is absent on one CPU; stop only for errors other than ENOENT.
+TCG_OLD = '''    case GDB_BREAKPOINT_SW:
+    case GDB_BREAKPOINT_HW:
+        CPU_FOREACH(cpu) {
+            err = cpu_breakpoint_remove(cpu, addr, BP_GDB);
+            if (err) {
+                break;
+            }
+        }
+        return err;'''
+TCG_NEW = '''    case GDB_BREAKPOINT_SW:
+    case GDB_BREAKPOINT_HW: {
+        int removed = 0;
+        CPU_FOREACH(cpu) {
+            err = cpu_breakpoint_remove(cpu, addr, BP_GDB);
+            if (!err) { removed++; }
+            else if (err != -ENOENT) { return err; }
+        }
+        return removed ? 0 : -ENOENT;
+    }'''
+# Optional M-profile board power controller hook. Other boards retain RAZ/WI
+# SLEEPDEEP and their existing WFI/WFE behavior.
+M_SLEEP_CPU_OLD = "    CPUARMState env;\n\n    /* Coprocessor information */"
+M_SLEEP_CPU_NEW = """    CPUARMState env;
 
-# QEMU's TCG GDB removal currently stops at the first CPU without a matching
-# breakpoint. A global SMP breakpoint can be absent on one vCPU after a hit,
-# while still being installed on another. Remove it from every CPU and report
-# success if any copy existed; return ENOENT only when none existed anywhere.
-path = root / 'accel/tcg/tcg-accel-ops.c'
-body = path.read_text()
-old = '\n'.join([
-    '    case GDB_BREAKPOINT_SW:',
-    '    case GDB_BREAKPOINT_HW:',
-    '        CPU_FOREACH(cpu) {',
-    '            err = cpu_breakpoint_remove(cpu, addr, BP_GDB);',
-    '            if (err) {',
-    '                break;',
-    '            }',
-    '        }',
-    '        return err;',
-]) + '\n'
-new = '\n'.join([
-    '    case GDB_BREAKPOINT_SW:',
-    '    case GDB_BREAKPOINT_HW: {',
-    '        int removed = 0;',
-    '',
-    '        CPU_FOREACH(cpu) {',
-    '            err = cpu_breakpoint_remove(cpu, addr, BP_GDB);',
-    '            if (!err) {',
-    '                removed++;',
-    '            } else if (err != -ENOENT) {',
-    '                return err;',
-    '            }',
-    '        }',
-    '        return removed ? 0 : -ENOENT;',
-    '    }',
-]) + '\n'
-if new not in body:
+    void (*m_profile_sleep)(ARMCPU *cpu, bool wfe, void *opaque);
+    void *m_profile_sleep_opaque;
+
+    /* Coprocessor information */"""
+M_SLEEP_NVIC_OLD = "        value &= ~(R_V7M_SCR_SLEEPDEEP_MASK | R_V7M_SCR_SLEEPDEEPS_MASK);"
+M_SLEEP_NVIC_NEW = """        value &= ~R_V7M_SCR_SLEEPDEEPS_MASK;
+        if (!cpu->m_profile_sleep) {
+            value &= ~R_V7M_SCR_SLEEPDEEP_MASK;
+        }"""
+M_SLEEP_WFI_OLD = """    env->halt_reason = HALT_WFI;
+    cs->exception_index = EXCP_HLT;"""
+M_SLEEP_WFI_NEW = """    ARMCPU *cpu = env_archcpu(env);
+    if (arm_feature(env, ARM_FEATURE_M) && cpu->m_profile_sleep &&
+        (env->v7m.scr[M_REG_NS] & R_V7M_SCR_SLEEPDEEP_MASK)) {
+        cpu->m_profile_sleep(cpu, false, cpu->m_profile_sleep_opaque);
+    }
+    env->halt_reason = HALT_WFI;
+    cs->exception_index = EXCP_HLT;"""
+M_SLEEP_WFE_OLD = """    env->halt_reason = HALT_WFE;
+    cs->exception_index = EXCP_HLT;"""
+M_SLEEP_WFE_NEW = """    if (arm_feature(env, ARM_FEATURE_M) && cpu->m_profile_sleep &&
+        (env->v7m.scr[M_REG_NS] & R_V7M_SCR_SLEEPDEEP_MASK)) {
+        cpu->m_profile_sleep(cpu, true, cpu->m_profile_sleep_opaque);
+    }
+    env->halt_reason = HALT_WFE;
+    cs->exception_index = EXCP_HLT;"""
+M_SLEEP_PATCHES = [
+    ('target/arm/cpu.h', M_SLEEP_CPU_OLD, M_SLEEP_CPU_NEW),
+    ('hw/intc/armv7m_nvic.c', M_SLEEP_NVIC_OLD, M_SLEEP_NVIC_NEW),
+    ('target/arm/tcg/op_helper.c', M_SLEEP_WFI_OLD, M_SLEEP_WFI_NEW),
+    ('target/arm/tcg/op_helper.c', M_SLEEP_WFE_OLD, M_SLEEP_WFE_NEW),
+]
+
+KCONFIG = '''config NIKON_Z8_LAB
+    bool
+    depends on AARCH64 && TCG
+    select ARM_GIC
+    select ARM_V7M
+    select OR_IRQ
+    select STM32F2XX_TIMER
+    select STM32F2XX_USART
+    select STM32F4XX_EXTI
+    select ARM_GICV5
+    select GENERIC_LOADER
+    select SDHCI
+    select PCI_EXPRESS_DESIGNWARE
+    select NVME_PCI
+    select SPDM_SOCKET
+'''
+
+def replace_verified(body, old, new, label):
+    if new in body:
+        return body
     if body.count(old) != 1:
-        raise SystemExit('unexpected TCG breakpoint-removal implementation')
-    path.write_text(body.replace(old, new, 1))
+        raise ValueError('Unexpected ' + label + ' source; preserve and review it')
+    return body.replace(old, new, 1)
+
+def plan(source):
+    source = Path(source).resolve()
+    if (source/'VERSION').read_text().strip() != '11.1.1':
+        raise ValueError('QEMU 11.1.1 source required')
+    changes = {}
+    p = source/'hw/arm/Kconfig'
+    body = p.read_text()
+    pattern = r'^config NIKON_Z8_LAB\n.*?(?=^config |\Z)'
+    if re.search(pattern, body, re.M | re.S):
+        body = re.sub(pattern, KCONFIG + '\n', body, count=1, flags=re.M | re.S)
+    else:
+        body += '\n' + KCONFIG
+    changes[p] = (body.rstrip() + '\n').encode()
+    p = source/'hw/arm/meson.build'
+    body = re.sub(r'# BEGIN Z8 OVERLAY\n.*?# END Z8 OVERLAY\n', '', p.read_text(), flags=re.S)
+    body = ''.join(line for line in body.splitlines(True) if 'CONFIG_NIKON_Z8_LAB' not in line)
+    marker = "hw_common_arch += {'arm': arm_common_ss}"
+    if body.count(marker) != 1:
+        raise ValueError('QEMU 11 ARM source-set marker not found')
+    additions = "arm_common_ss.add(when: 'CONFIG_NIKON_Z8_LAB', if_true: files('nikon-z8-lab.c'))\n"
+    additions += "arm_common_ss.add(when: 'CONFIG_NIKON_Z8_LAB', if_true: dependency('libjpeg', required: true))\n"
+    additions += "arm_common_ss.add(when: 'CONFIG_NIKON_Z8_LAB', if_true: [dependency('x264'), dependency('x265'), dependency('libavcodec'), dependency('libavutil')])\n"
+    he_sources = sorted(p.relative_to(HERE).as_posix() for p in HERE.rglob('*.cpp'))
+    additions += "if config_all_devices.has_key('CONFIG_NIKON_Z8_LAB')\n"
+    additions += "  add_languages('cpp', required: true, native: false)\n"
+    additions += "  z8_he = static_library('z8-he-runtime', files(" + ', '.join(repr(x) for x in he_sources) + "), override_options: ['cpp_std=c++17'])\n"
+    additions += "  arm_common_ss.add(when: 'CONFIG_NIKON_Z8_LAB', if_true: declare_dependency(link_with: z8_he))\nendif\n"
+    changes[p] = body.replace(marker, "# BEGIN Z8 OVERLAY\n" + additions + "# END Z8 OVERLAY\n" + marker).encode()
+    p = source/'configs/devices/aarch64-softmmu/default.mak'
+    body = p.read_text()
+    line = 'CONFIG_NIKON_Z8_LAB=y'
+    if line not in body.splitlines():
+        body += '\n' + line + '\n'
+    changes[p] = body.encode()
+    for name, old, new, label in [
+        ('hw/pci-host/designware.c', DMA_OLD, DMA_NEW, 'DesignWare'),
+        ('accel/tcg/tcg-accel-ops.c', TCG_OLD, TCG_NEW, 'SMP breakpoint'),
+    ]:
+        p = source/name
+        changes[p] = replace_verified(p.read_text(), old, new, label).encode()
+    for name, old, new in M_SLEEP_PATCHES:
+        p = source/name
+        body = changes.get(p, p.read_bytes()).decode()
+        if name.endswith('op_helper.c'):
+            function = 'wfi' if old == M_SLEEP_WFI_OLD else 'wfe'
+            start = body.index('void HELPER(' + function + ')(')
+            end = body.index('\nvoid HELPER(', start + 1)
+            body = body[:start] + replace_verified(body[start:end], old, new,
+                'M-profile ' + function) + body[end:]
+        else:
+            body = replace_verified(body, old, new, 'M-profile power hook')
+        changes[p] = body.encode()
+    core = json.loads((HERE/'qemu-core/sources.json').read_text())
+    receipt_path=source/'.z8-qemu-overlay.json'
+    prior=json.loads(receipt_path.read_text()) if receipt_path.exists() else {}
+    for name, record in core.items():
+        p=source/name
+        data=(HERE/'qemu-core'/name).read_bytes()
+        digest=hashlib.sha256(p.read_bytes()).hexdigest()
+        if digest not in (record['upstream_sha256'], prior.get(name), hashlib.sha256(data).hexdigest()):
+            raise ValueError('Existing divergent MCU core device: '+name)
+        changes[p]=data
+    overlays = sorted(p for p in HERE.rglob('*') if p.is_file() and
+                      'qemu-core' not in p.relative_to(HERE).parts and
+                      'overlay' not in p.relative_to(HERE).parts and
+                      (p.suffix in ('.c', '.h', '.cpp', '.inc') or
+                       p.parent.name == 'nikon-he-public'))
+    for overlay in overlays:
+        if overlay.name in ('prepare_source.py', 'apply_unified_11.py'):
+            continue
+        p = source/'hw/arm'/overlay.relative_to(HERE)
+        data = overlay.read_bytes()
+        if p.exists() and p.read_bytes() != data:
+            # Permit only our last installed overlay to be upgraded. Never
+            # overwrite an independently edited destination.
+            installed = source/'.z8-qemu-overlay.json'
+            receipt = json.loads(installed.read_text()) if installed.exists() else {}
+            prior = receipt.get(str(p.relative_to(source)))
+            if hashlib.sha256(p.read_bytes()).hexdigest() != prior:
+                raise ValueError('Existing divergent Z8 overlay: ' + str(p))
+        changes[p] = data
+    return source, changes
+
+def prepare(source, check=False):
+    source, changes = plan(source)
+    if check:
+        return {'files': len(changes), 'source_changed': False}
+    # Plan and validate every change before writing; preserve recoverable inputs.
+    backup = source/'.z8-qemu-backup'
+    backup.mkdir(exist_ok=True)
+    for p, data in changes.items():
+        if p.exists() and p.read_bytes()==data:
+            continue
+        prior = backup/p.relative_to(source)
+        if p.exists() and not prior.exists():
+            prior.parent.mkdir(parents=True, exist_ok=True)
+            prior.write_bytes(p.read_bytes())
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+    receipt = {str(p.relative_to(source)): hashlib.sha256(data).hexdigest() for p, data in changes.items()}
+    import sys as _sys
+    if str(HERE) not in _sys.path:
+        _sys.path.insert(0, str(HERE))
+    import apply_unified_11
+    for touched in apply_unified_11.apply(source):
+        receipt[str(touched.relative_to(source))] = hashlib.sha256(touched.read_bytes()).hexdigest()
+    (source/'.z8-qemu-overlay.json').write_text(json.dumps(receipt, indent=2)+'\n')
+    return receipt
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path)
+    parser.add_argument('--check', action='store_true', help='Validate the planned changes without writing')
+    args = parser.parse_args()
+    print(json.dumps(prepare(args.source, args.check), indent=2))

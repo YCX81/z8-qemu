@@ -45,7 +45,7 @@ class Guest(Transport):
         # growing log hundreds of times a second on a Windows-mounted path.
         with self.log_path.open('r',encoding='utf-8',errors='replace') as f:
             f.seek(self._log_offset);text=f.read();self._log_offset=f.tell()
-        self._fault=self._fault or 'Z9_UNKNOWN' in text
+        self._fault=self._fault or 'Z8_UNKNOWN' in text or 'Z9_UNKNOWN' in text
         return 'Z9_UNKNOWN' if self._fault else ''
 
     def __exit__(self,kind,error,traceback):

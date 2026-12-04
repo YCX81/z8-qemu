@@ -22,7 +22,7 @@ class ArchiveTests(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
-        self.work = Path(self.folder.name)
+        self.work = Path(self.folder.name).resolve()
         self.archive = self.work / f'qemu-{build.VERSION}.tar.xz'
         self.payload = b'authored archive stand-in, not QEMU or firmware'
         self.digest = hashlib.sha256(self.payload).hexdigest()
@@ -114,7 +114,7 @@ class DistributionTests(unittest.TestCase):
                 archive.addfile(member, io.BytesIO(data))
             for name in build.SOURCES:
                 target = root / name
-                target.parent.mkdir(exist_ok=True)
+                target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text('synthetic reviewed source')
             work = root / 'work'
             binary = work / 'build/qemu-system-aarch64'
@@ -134,8 +134,11 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(calls[0][0], 'python3')
             self.assertEqual(calls[2], ['ninja', '-j', '2', 'qemu-system-aarch64'])
             manifest = json.loads((root / '.local/build-manifest.json').read_text())
+            self.assertEqual(manifest['qemu_version'], '11.1.1')
             self.assertEqual(manifest['binary_sha256'], build.digest(binary))
-            self.assertIn('qemu/nikon-persistent-media.h', manifest['sources'])
+            self.assertIn('qemu/nikon-z8-lab.c', manifest['sources'])
+            self.assertIn('qemu/overlay/nikon-z8-dynamic-bayer.h', manifest['sources'])
+            self.assertIn('plugins/z8trace.c', manifest['sources'])
 
     def test_named_distribution_reaches_normal_firmware_identity_check(self):
         with tempfile.TemporaryDirectory() as folder, \

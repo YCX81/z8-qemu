@@ -71,7 +71,7 @@
     "orientation-fixture=on",
     "multi-io-counter-model=on",
     "engine150d-readback-input=0:0:0:0:0",
-    "z8-sd-empty-fixture=on"
+    "zr-sd-empty-fixture=on"
   ],
   "parameter_classes": [
     {
@@ -85,7 +85,7 @@
         "adc-fixture",
         "orientation-fixture"
       ],
-      "source": "Inherited qemu/nikon-z9-lab.c synthetic device fixtures; Z8 local assisted runs described in docs/z8-status.md.",
+      "source": "Inherited qemu/nikon-z8-lab.c synthetic device fixtures; Z8 local assisted runs described in docs/z8-status.md.",
       "assumptions": "Supplies missing initialization/device state; does not restore physical peripheral contents or factory calibration.",
       "physical_hardware_verified": false
     },
@@ -103,7 +103,7 @@
       "properties": [
         "service-core-event-model"
       ],
-      "source": "Inherited qemu/prepare_source.py ARM SEV patch and gated event handling in qemu/nikon-z9-lab.c.",
+      "source": "Inherited qemu/prepare_source.py ARM SEV patch and gated event handling in qemu/nikon-z8-lab.c.",
       "assumptions": "CPU3 blocking and missing exclusive-monitor events still need Z8-specific investigation; no measured performance claim.",
       "physical_hardware_verified": false
     },
@@ -131,7 +131,7 @@
         "pipeline-aux-zero-input",
         "engine150d-readback-input"
       ],
-      "source": "Inherited explicit functional inputs in tools/model-properties.json and qemu/nikon-z9-lab.c.",
+      "source": "Inherited explicit functional inputs in tools/model-properties.json and qemu/nikon-z8-lab.c.",
       "assumptions": "ADC samples, service status, zero results and metadata inputs are synthetic laboratory values, not physical measurements.",
       "physical_hardware_verified": false
     },
@@ -153,9 +153,9 @@
     {
       "id": "z8_empty_sd",
       "properties": [
-        "z8-sd-empty-fixture"
+        "zr-sd-empty-fixture"
       ],
-      "source": "Z8-specific syscon/no-card branch in qemu/nikon-z9-lab.c, exercised by tests/test_z8_syscon.py and tests/test_z8_storage_control.py.",
+      "source": "Z8-specific syscon/no-card branch in qemu/nikon-z8-lab.c, exercised by tests/test_z8_syscon.py and tests/test_z8_storage_control.py.",
       "assumptions": "Models an empty SD slot only; does not establish card import, NEF output or real media compatibility.",
       "physical_hardware_verified": false
     },
@@ -200,7 +200,7 @@
         "event1508-stop-model",
         "multi-io-counter-model"
       ],
-      "source": "Shared register, processing and pipeline implementation in qemu/nikon-z9-lab.c; enabled values inherited from tools/model-properties.json.",
+      "source": "Shared register, processing and pipeline implementation in qemu/nikon-z8-lab.c; enabled values inherited from tools/model-properties.json.",
       "assumptions": "Functional completions and device state are hypotheses used for assisted Z8 execution, not full silicon, capture, AF or codec validation.",
       "physical_hardware_verified": false
     }

@@ -94,10 +94,10 @@ def case(binary, name, *, machine='nikon-z8-bringup', bootstrap=True, operation=
                 if result['status']['running']:
                     raise AssertionError('Synthetic QTest unexpectedly ran a CPU')
                 if operation is None:
-                    if 'Z9_UNKNOWN' in result['stderr']:
+                    if 'Z8_UNKNOWN' in result['stderr'] or 'Z9_UNKNOWN' in result['stderr']:
                         raise AssertionError('Allowed configuration word reached strict stop')
                 else:
-                    match = re.search(r'Z9_UNKNOWN .*? (read|write) addr=0x([0-9a-f]+) size=(\d+)', result['stderr'])
+                    match = re.search(r'Z[89]_UNKNOWN .*? (read|write) addr=0x([0-9a-f]+) size=(\d+)', result['stderr'])
                     direction = 'write' if operation[0].startswith('write') else 'read'
                     if not match or (match[1], int(match[2], 16), int(match[3])) != (direction, operation[1], operation[2]):
                         raise AssertionError('Rejected access did not reach exact strict-stop boundary')
@@ -142,7 +142,7 @@ def run(binary):
     for address in ADDRESSES:
         cases.append(case(binary, f'bootstrap off {address:#x}', bootstrap=False,
                           operation=('writel', address, 4)))
-        cases.append(case(binary, f'original Z9 unchanged {address:#x}', machine='nikon-z9-lab',
+        cases.append(case(binary, f'base Z8 machine unchanged {address:#x}', machine='nikon-z8-lab',
                           operation=('writel', address, 4)))
     for address in (0x0d150158, 0x0d15015c, 0x0d150160, 0x0d150258, 0x0d15025c, 0x0d150260):
         cases.append(case(binary, f'ZR-only word remains unavailable {address:#x}',

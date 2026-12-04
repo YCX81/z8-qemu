@@ -1,11 +1,24 @@
 # Research and rights notice
 
-This Z8 research fork builds on WonderLantern's independent Z9 emulator and
-retains its shared model and reference tools. The fork adds Z8 C 3.11 bindings,
-diagnostics, and laboratory experiments. Upstream and fork contributions retain
-their applicable source notices. Nikon has not sponsored, endorsed or supplied
-this project. Nikon, Z8 and Z9 identify interoperability targets; their owners
-retain their rights.
+This unified Nikon Z8 emulator builds on WonderLantern's open-source EXPEED 7
+QEMU research lineage:
+- [WonderLantern/z8-qemu](https://github.com/WonderLantern/z8-qemu) (`d50b07d`,
+  QEMU `11.1.1` base: Wave5 encode/decode, HE/HE*, 48 kHz audio outlet, SDHCI,
+  DSP boot & session mailboxes, STM32F4 native EX MCU, Top-LCD, `z8trace` plugin)
+- [WonderLantern/z63-qemu](https://github.com/WonderLantern/z63-qemu) (`2587125`,
+  selectively ported EXPEED 7 peripherals: patch `0046` device-mode DWC3 USB +
+  USB/IP + PTP client, patch `0050` ICM-426xx body IMU, patch `0057` synthetic
+  Z-mount lens peer, patch `0058` STM32F4 sysclk + TIM10 throttle)
+- [WonderLantern/z9-qemu](https://github.com/WonderLantern/z9-qemu) (original
+  shared model, Z8 C3.11 bring-up heritage, and reference tools)
+
+This repository adds Z8 C3.11 bindings, zero-stop `scanout-live` v2, dynamic
+live Bayer injection (`bayer-live`), eye-sensor EVF/LCD emulation, CFexpress
+hotplug, interactive browser lab (`lab/`), and verification suites. Upstream
+and fork contributions retain their applicable source notices. Nikon has not
+sponsored, endorsed or supplied this project.
+Nikon, Z8, Z9, and Z6III identify interoperability targets; their owners retain
+their rights.
 
 The intended publication boundary excludes proprietary firmware programs. This
 repository distributes emulator/tool source, experimental patch recipes and

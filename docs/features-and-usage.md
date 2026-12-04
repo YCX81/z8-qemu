@@ -5,7 +5,7 @@
 This document is the complete operational and verification reference for **`z8-qemu`** (branch `main`, pinned to upstream QEMU `10.2.4`), covering both:
 
 1. **Core `z8-qemu` Hardware Emulation Workflows** — stock Nikon Z8 `C3.11` bring-up, interactive menus, synthetic Live View, `C32`/`C64` virtual NAND acceptance, single-shot `.NEF` (`packed14` & opt-in `F0` lossless14) pixel auditing, archived `experiments/` overlays (Wave5, CFexpress hotplug, EXMCU, Portrait HUD), and publication auditing.
-2. **`V71.7-r7` (`Z8-v71.7r7-LutPreview-362ee2a5`) Whole-Guest Firmware & 5-Plugin Verification** — how `z8-qemu` verifies the companion **[fenestra-z8](https://github.com/YCX81/fenestra-z8)** `V71.7-r7` integrated firmware (`04.06.p0`, Bootguard `0x8394568f`) and virtual exFAT card: clean 7-row `Fenestra`, native Photo Shooting Menu Row 47 streaming `.cube` 3D LUT + 528 KiB L2 baked LUT, EXPEED 7 CEVA-XM6 DSP diagnostics/fallback, all 5 trilingual `.wlm` plugins (`filmsim`, `livephoto`, `lut`, `slotcard`, `portrait`) with their `Debug Settings` subpages, and strict QEMU vs. physical camera verification boundaries.
+2. **`V71.7-r7` (`Z8-v71.7r7-LutPreview-362ee2a5`) Whole-Guest Firmware & 5-Plugin Verification** — how `z8-qemu` verifies the companion **[fenestra-z8](https://github.com/YCX81/fenestra-z8)** `V71.7-r7` integrated firmware (`04.06.p0`, Bootguard `0x8394568f`) and virtual exFAT card: clean 7-row `Fenestra`, native Photo Shooting Menu Row 47 streaming `.cube` 3D LUT + 528 KiB L2 baked LUT, Film Simulation / HDF, all 5 trilingual `.wlm` plugins (`filmsim`, `livephoto`, `lut`, `slotcard`, `portrait`) with their `Debug Settings` subpages, and strict QEMU vs. physical camera verification boundaries.
 
 > [!IMPORTANT]
 > **Repository Scope & Build Boundaries**
@@ -22,7 +22,7 @@ This document is the complete operational and verification reference for **`z8-q
 | **Stock Z8 C3.11 Assisted Boot, Menus & Live View** | `Start-Z8.ps1`, `Test-Z8.ps1`; underlying `tools/z8_run.py` | Verified menu round-trips and pixel checks; relies on host MCU peers and synthetic Bayer input rather than physical CMOS/ISP silicon. |
 | **C32 / C64 Picture Control Slots (NAND)** | `tools/z8_slots_acceptance.py --slots 32\|64` | 4-phase Photo/Video `.NP3` import, menu selection, virtual NAND save, and cold-boot restore; not enabled by default in `Start-Z8.ps1`. |
 | **Single-Shot Packed14 & `F0` Lossless14 `.NEF`** | `tools/z8_capture_probe.py`, `tools/z8_photo_audit.py` | Per-pixel LibRaw audit against producer RAM for a single post-trigger `8280×5520` 14-bit frame; RAW pre-release burst capture is not complete (`HE`/`HE*` unsupported). |
-| **`V71.7-r7` Whole-Guest Firmware & 5-Plugin Verification** | Local `V71.7-r7` `MAIN` + virtual exFAT `FENESTRA/` card | Passed `#19-r7` (**14/14 PASS**) and `#20-r7` (**13/13 PASS**), `z8_unk = 0`, `panic = 0`: clean 7-row `Fenestra`, all 5 trilingual `.wlm` plugins, Row 47 `.cube` LUT + 528 KiB L2 baked LUT + Movie `0 B` suspend + reboot restore/clear, XM6 fallback UI, `0-diff` `.NEF`, and EVF Pool #6 DRAM layout. `V71.7-r7` is **`physical_camera_verified = false`**. |
+| **`V71.7-r7` Whole-Guest Firmware & 5-Plugin Verification** | Local `V71.7-r7` `MAIN` + virtual exFAT `FENESTRA/` card | Passed `#19-r7` (**14/14 PASS**) and `#20-r7` (**13/13 PASS**), `z8_unk = 0`, `panic = 0`: clean 7-row `Fenestra`, all 5 trilingual `.wlm` plugins, Row 47 `.cube` LUT + 528 KiB L2 baked LUT + Movie `0 B` suspend + reboot restore/clear, `0-diff` `.NEF`, and EVF Pool #6 DRAM layout. `V71.7-r7` is **`physical_camera_verified = false`**. |
 | **Archived Lab Overlays** | `experiments/20261114/`, `experiments/20261111/` | Portrait Video HUD (`portrait-full/`), Wave5 + Live audio (`wave5/`), CFexpress hotplug (`card-hotplug/`), and native EXMCU (`exmcu/`). Not auto-applied by `tools/build.py`. |
 
 ---
@@ -64,7 +64,7 @@ Place your self-extracted, decrypted, uncompressed stock Nikon Z8 `C3.11` `MAIN`
 - **7 Shipping Files on Virtual exFAT Card (`FENESTRA/`)**:
   - `STARTUP-Z8.0` (`64 B`), `filmsim.wlm` (`32,540 B`), `livephoto.wlm` (`15,860 B`), `lut.wlm` (`15,624 B`), `slotcard.wlm` (`56,552 B`), `portrait.wlm` (`7,348 B`), `ZF_GRAIN.BIN` (`27,588 B`, user-supplied).
   - Optional LUTs: `FENESTRA/LUTS/<category>/*.cube` or `FENESTRA/*.cube` (`<= 2 MiB` each).
-  - Auto-managed dual-slot CRC32 configs: `FXPHOTO0/1.CFG`, `FXLUT0/1.CFG`, `FLMSIM0/1.CFG`, `FLMREC0/1.CFG`, `SLTCARD0/1.CFG`, `SCSEL0/1.CFG`, `SC*.REC`, `live-z8.0/1`, plus on-demand `XM6_DIAG.LOG` / `LIVELOG.BIN`.
+  - Auto-managed dual-slot CRC32 configs: `FXPHOTO0/1.CFG`, `FXLUT0/1.CFG`, `FLMSIM0/1.CFG`, `FLMREC0/1.CFG`, `SLTCARD0/1.CFG`, `SCSEL0/1.CFG`, `SC*.REC`, `live-z8.0/1`, plus on-demand `LIVELOG.BIN`.
 
 ### 4.1 Clean 7-Row `Fenestra` Home, `Plugin Manager` & All 5 `.wlm` Plugins
 
@@ -85,16 +85,16 @@ Place your self-extracted, decrypted, uncompressed stock Nikon Z8 `C3.11` `MAIN`
 - **Photo Shooting Menu Row 47 (`0x2DE7`)**: Opens 23-row paginated submenu (`Page 0x5D6`) with `Off` (`无LUT`), 20 items/page (`Prev`/`Next`), 10 built-in localized category labels (`01-Fuji-Film` .. `10-Creative-Vintage`) + custom folders + `Root LUTs` (`根目录 LUT`). Uses the `V71.7-r7` **528 KiB L2 pre-baked `64×64×33` YCbCr 3D LUT** (`0 B` heap growth, Class `0x24` frozen at `0xE8C000`).
 - **`lut.wlm` Root & Debug Controls**:
   - Root: `3D LUT Enable` (`On`), `Active LUT`, `Live View Preview` (`On`), `Still JPEG LUT` (`On`), `Live Photo LUT` (`On`), `Clear Active LUT`, `Debug Settings`.
-  - Debug: `Pipeline & Accel` (`OFF|IDLE|1D-XM6|3D-NEON|3D-CPU C<n> Gen:<n>`), `Layer 0 Preview` (`WS:<n>M <n>fps Sub:<n> REJ:<n>`), `Health & Drive` (`NEON:<0|1> Q:<0|1> Pool:<n> [A|B]`), `Watchdog` (`WD:<n> Phase:<n> Err:<n>`), `Reset Preview Pool`.
+  - Debug: `Pipeline & Accel` (`OFF|IDLE|3D-NEON|3D-CPU C<n> Gen:<n>`), `Layer 0 Preview` (`WS:<n>M <n>fps Sub:<n> REJ:<n>`), `Health & Drive` (`NEON:<0|1> Q:<0|1> Pool:<n> [A|B]`), `Watchdog` (`WD:<n> Phase:<n> Err:<n>`), `Reset Preview Pool`.
 
-### 4.3 `filmsim.wlm` (16 Controls) & EXPEED 7 CEVA-XM6 DSP Diagnostics
+### 4.3 `filmsim.wlm` (Film Simulation & HDF Controls)
 
-| `filmsim.wlm` Root Menu | `filmsim.wlm` Debug Subpage | XM6 Self-Test Readout |
-| :---: | :---: | :---: |
-| ![FilmSim Root](images/v717-filmsim-root-zh.png) | ![FilmSim Debug](images/v717-filmsim-debug-zh.png) | ![XM6 Diag](images/v717-xm6-diag-zh.png) |
+| `filmsim.wlm` Root Menu | `filmsim.wlm` Debug Subpage |
+| :---: | :---: |
+| ![FilmSim Root](images/v717-filmsim-root-zh.png) | ![FilmSim Debug](images/v717-filmsim-debug-zh.png) |
 
 - Root: `Apply Mode` (`Global`/`Per-NP3`, default `Global`), `Grain Intensity` (`Off`, `1..6`), `Grain Size` (`1 Small`/`2 Medium`/`3 Large`, default `2 Medium`), `Grain Texture` (`Soft (Zf)`/`Sharp`, default **`Sharp`**), `HDF Level` (`Off`/`Weak 1/8`/`Medium 1/4`/`Strong 1/2`), `Live Photo Link` (`Off`/`On`), `WYSIWYG Preview` (`Off`/`On`), `Bind Active NP3`, `Clear Active NP3`, `Debug Settings`.
-- Debug: `XM6 DSP Mode` (`Auto`/`CPU Only`, default `Auto`), `Run XM6 Self-Test` (writes `FENESTRA/XM6_DIAG.LOG`), `Reset XM6 Breaker`, `Hardware & Runtime` (`EL1:ON/DM S:<n> L:<n> XM6:OK <ok>/<fb> [A|B]`), `Reset Defaults`.
+- Debug: `Hardware & Runtime` (`EL1:ON/DM S:<n> L:<n> [A|B]`), `Reset Defaults`.
 
 ### 4.4 `livephoto.wlm` (11 Controls), `slotcard.wlm` (7 Controls) & `portrait.wlm` (5 Controls)
 
@@ -112,10 +112,10 @@ Place your self-extracted, decrypted, uncompressed stock Nikon Z8 `C3.11` `MAIN`
 
 | Verification Area | Status (`362ee2a5`) | Scope & Physical Camera Boundary |
 | :--- | :---: | :--- |
-| **CEVA-XM6 `dcli.exe` Sim & 0-Q-Spill** | **51/51 PASS · `0` Q-spills** | GRAIN `25/25` + HDF `26/26` `0-diff`; `1,114` linked functions audited. |
-| **Host ASan+UBSan & 6 ARM64/Unicorn Suites** | **ALL PASS** | Covers XM6 lock/mailbox de-contention, reverse `Layer 0 → Live` sharing, 528 KiB L2 baked LUT, post-shutter 45MP deferral (`1.65 s` cap), FontCJK (`0` missing glyphs across 5 `.wlm`), Layer0 (63 checks), XM6 Bridge (124 checks), FilmSim (70 checks), and HangFix. |
+| **0-Q-Spill Static Audit** | **`0` Q-spills** | `1,114` linked functions audited. |
+| **Host ASan+UBSan & ARM64/Unicorn Suites** | **ALL PASS** | Covers reverse `Layer 0 → Live` sharing, 528 KiB L2 baked LUT, post-shutter 45MP deferral (`1.65 s` cap), FontCJK (`0` missing glyphs across 5 `.wlm`), Layer0 (63 checks), FilmSim (70 checks), and HangFix. |
 | **Whole-Guest QEMU `#19-r7` & `#20-r7`** | **14/14 & 13/13 PASS** | `z8_unk = 0`, `panic = 0` on `1024×682` LCD scanout (`engine1548_scanout`), 5 plugins, Row 47 `.cube` LUT, Movie `pool_suspend 0 B`, and reboot restore/clear. |
-| **Physical EVF, Real XM6 Silicon & 30 fps Cadence** | **`physical_camera_verified = false`** | QEMU has no physical `1280×960` EVF OLED/eye-sensor or physical CEVA-XM6 silicon, runs ~24 fps synthetic Live View, and completes Wave5 synchronously (`avg_wait = 0`). Prior `V71.1–V71.6` physical Z8 profiling drove `r7`; **`V71.7-r7` (`362ee2a5`) awaits physical Z8 flash & field verification**. |
+| **Physical EVF & 30 fps Cadence** | **`physical_camera_verified = false`** | QEMU has no physical `1280×960` EVF OLED panel, runs synthetic Live View, and completes Wave5 synchronously (`avg_wait = 0`). Prior `V71.1–V71.6` physical Z8 profiling drove `r7`; **`V71.7-r7` (`362ee2a5`) awaits physical Z8 flash & field verification**. |
 
 ---
 

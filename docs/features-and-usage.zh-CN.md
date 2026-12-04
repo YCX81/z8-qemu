@@ -14,7 +14,7 @@
 | 功能模块 | 使用入口 | 已记录状态与边界限制 |
 | :--- | :--- | :--- |
 | **Z8 C3.11 辅助启动、原厂菜单、模拟取景** | `Start-Z8.ps1`、`Test-Z8.ps1`；底层 `tools/z8_run.py` | 有菜单往返与像素检查记录；依赖宿主侧虚拟 MCU 与合成 Bayer 输入，非真实 CMOS/ISP 硬件画质。 |
-| **`V71.7-r7` 整机仿真与 5 插件验证（配套 `fenestra-z8`）** | 整机集成 `MAIN` + 虚拟 exFAT 卡（7 个核心文件） | 已通过整机 QEMU **`#19-r7`（14/14 PASS）** 与 **`#20-r7`（13/13 PASS）**，`z8_unk = 0`、`panic = 0`：纯净 7 行 `Fenestra`、全部 5 款三语 `.wlm` 插件、照片菜单第 47 项流式 `.cube` LUT + 528 KiB L2 预烘焙 LUT + Movie `0 B` 挂起 + 重启恢复/清除、XM6 自检/回退 UI、`0-diff` `.NEF` 与 EVF Pool #6 内存边界。`V71.7-r7` 标记为 **`physical_camera_verified = false`**。 |
+| **`V71.7-r7` 整机仿真与 5 插件验证（配套 `fenestra-z8`）** | 整机集成 `MAIN` + 虚拟 exFAT 卡（7 个核心文件） | 已通过整机 QEMU **`#19-r7`（14/14 PASS）** 与 **`#20-r7`（13/13 PASS）**，`z8_unk = 0`、`panic = 0`：纯净 7 行 `Fenestra`、全部 5 款三语 `.wlm` 插件、照片菜单第 47 项流式 `.cube` LUT + 528 KiB L2 预烘焙 LUT + Movie `0 B` 挂起 + 重启恢复/清除、`0-diff` `.NEF` 与 EVF Pool #6 内存边界。`V71.7-r7` 标记为 **`physical_camera_verified = false`**。 |
 | **C32 / C64 优化校准槽位（NAND 验收）** | `tools/z8_slots_acceptance.py --slots 32/64` | 照片/视频槽位导入、菜单选择、虚拟 NAND 保存及冷重启恢复四阶段验收；默认 `Start-Z8.ps1` 不开启。 |
 | **单张 Packed14 与 `F0` 无损 `.NEF` 审计** | `tools/z8_capture_probe.py`、`tools/z8_photo_audit.py` | 单张 `8280×5520` 14-bit 输出有 LibRaw 逐像素比对；**RAW 历史帧预拍尚未完成**，不含 `HE`/`HE*` 压缩微码。 |
 | **竖屏 HUD、Wave5、热插拔与 EXMCU 归档实验** | `experiments/20261114/`、`experiments/20261111/` | 独立归档实验补丁，默认 `tools/build.py` 不自动打入。 |
@@ -27,7 +27,7 @@
 - **虚拟 exFAT 存储卡 7 个核心交付文件（`FENESTRA/`）**：
   - `STARTUP-Z8.0`（`64 B`）、`filmsim.wlm`（`32,540 B`）、`livephoto.wlm`（`15,860 B`）、`lut.wlm`（`15,624 B`）、`slotcard.wlm`（`56,552 B`）、`portrait.wlm`（`7,348 B`）、`ZF_GRAIN.BIN`（`27,588 B`，用户自备）。
   - 可选 LUT：`FENESTRA/LUTS/<分类>/*.cube` 或 `FENESTRA/*.cube`（单文件 `<= 2 MiB`）。
-  - 自动维护双槽 CRC32 配置：`FXPHOTO0/1.CFG`、`FXLUT0/1.CFG`、`FLMSIM0/1.CFG`、`FLMREC0/1.CFG`、`SLTCARD0/1.CFG`、`SCSEL0/1.CFG`、`SC*.REC`、`live-z8.0/1`，以及按需导出的 `XM6_DIAG.LOG` / `LIVELOG.BIN`。
+  - 自动维护双槽 CRC32 配置：`FXPHOTO0/1.CFG`、`FXLUT0/1.CFG`、`FLMSIM0/1.CFG`、`FLMREC0/1.CFG`、`SLTCARD0/1.CFG`、`SCSEL0/1.CFG`、`SC*.REC`、`live-z8.0/1`，以及按需导出的 `LIVELOG.BIN`。
 
 ### 2.1 纯净 7 行 `Fenestra` 主菜单与 5 款三语 `.wlm` 插件
 
@@ -50,14 +50,14 @@
   - 主页：`3D LUT 开关`（默认开）、`当前 LUT`、`取景实时预览`（默认开）、`照片 LUT`（默认开）、`实况照片 LUT`（默认开）、`清除当前 LUT`、`调试设置`。
   - 调试子页：`管线与加速`、`图层 0 预览`、`健康与隔离`、`看门狗状态`、`重置预览工作区`。
 
-### 2.3 `filmsim.wlm`（16 项控件）与 EXPEED 7 CEVA-XM6 硬件 DSP 诊断
+### 2.3 `filmsim.wlm`（胶片模拟与 HDF）
 
-| `filmsim.wlm` 主菜单 | `filmsim.wlm` 调试子页 | XM6 硬件自检读数 |
-| :---: | :---: | :---: |
-| ![胶片模拟主菜单](images/v717-filmsim-root-zh.png) | ![胶片模拟调试子页](images/v717-filmsim-debug-zh.png) | ![XM6 自检](images/v717-xm6-diag-zh.png) |
+| `filmsim.wlm` 主菜单 | `filmsim.wlm` 调试子页 |
+| :---: | :---: |
+| ![胶片模拟主菜单](images/v717-filmsim-root-zh.png) | ![胶片模拟调试子页](images/v717-filmsim-debug-zh.png) |
 
 - 主页：`生效模式`（`全局生效` / `按优化校准`，默认 `全局生效`）、`颗粒强度`（`关闭`, `1..6`）、`颗粒大小`（`1 小` / `2 中` / `3 大`，默认 `2 中`）、`颗粒质感`（`柔和 (Zf)` / **`清晰`** 默认）、`高光柔焦 HDF`（`关闭` / `弱 1/8` / `中 1/4` / `强 1/2`）、`实况照片联动`、`取景实时预览`、`绑定当前配方`、`清除当前配方`、`调试设置`。
-- 调试子页：`XM6 DSP 模式`（`自动` / `仅 CPU`，默认 `自动`）、`运行 XM6 自检`（导出 `FENESTRA/XM6_DIAG.LOG`）、`重置 XM6 熔断器`、`硬件与运行状态`、`恢复默认设置`。
+- 调试子页：`硬件与运行状态`、`恢复默认设置`。
 
 ### 2.4 `livephoto.wlm`（11 项）、`slotcard.wlm`（7 项）与 `portrait.wlm`（5 项）
 
@@ -73,10 +73,10 @@
 
 | 核验维度 | `362ee2a5` 结果 | 仿真边界与实机要求 |
 | :--- | :---: | :--- |
-| **CEVA-XM6 `dcli.exe` 仿真与 0-Q-Spill** | **51/51 PASS · `0` spill** | GRAIN `25/25` + HDF `26/26` `0-diff`；`1,114` 函数全量审计。 |
-| **Host ASan+UBSan 与 6 套 ARM64/Unicorn** | **全通过** | 覆盖 `r7` 四项流畅度根修（XM6 锁前去竞争、反向 `Layer 0 → Live`、528 KiB L2 烘焙 LUT、快门后 45MP 顺延 `1.65 s` 上限）、FontCJK（5 插件 `0` 缺字）、Layer0（63 项）、XM6 Bridge（124 项）、FilmSim（70 项）与 HangFix。 |
+| **0-Q-Spill 静态审计** | **`0` spill** | `1,114` 函数全量审计。 |
+| **Host ASan+UBSan 与 ARM64/Unicorn** | **全通过** | 覆盖反向 `Layer 0 → Live`、528 KiB L2 烘焙 LUT、快门后 45MP 顺延 `1.65 s` 上限、FontCJK（5 插件 `0` 缺字）、Layer0（63 项）、FilmSim（70 项）与 HangFix。 |
 | **整机 QEMU `#19-r7` & `#20-r7`** | **14/14 & 13/13 PASS** | `z8_unk = 0`、`panic = 0`；覆盖 5 插件、Row 47 `.cube` LUT、Movie `0 B` 挂起与冷重启恢复/清除。 |
-| **物理 EVF、真实 XM6 硅片与 30fps 实拍** | **`physical_camera_verified = false`** | QEMU 无物理 `1280×960` EVF 面板与真实 XM6 硅片，取景约 24 fps 合成彩条且 Wave5 同步完成（`avg_wait = 0`）。`V71.1–V71.6` 真机实测驱动了 `r7`；**`V71.7-r7`（`362ee2a5`）待实体 Z8 刷写复测**。 |
+| **物理 EVF 与 30fps 实拍** | **`physical_camera_verified = false`** | QEMU 无物理 `1280×960` EVF 面板，取景使用合成彩条且 Wave5 同步完成（`avg_wait = 0`）。`V71.1–V71.6` 真机实测驱动了 `r7`；**`V71.7-r7`（`362ee2a5`）待实体 Z8 刷写复测**。 |
 
 ---
 

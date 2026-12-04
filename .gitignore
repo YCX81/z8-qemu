@@ -3,6 +3,11 @@
 __pycache__/
 *.pyc
 .venv/
+.DS_Store
+lab/runs/
+lab/.venv/
+plugins/*.so
+plugins/*.dylib
 *.bin
 *.raw
 *.raw12
