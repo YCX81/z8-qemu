@@ -1,5 +1,7 @@
 # Nikon Z8 统一版交互测试台 (`z8-interactive-lab`)
 
+[English](README.md) | **简体中文**
+
 面向 **Nikon Z8（C3.11 / `V71.7-r25` 无 Fenestra `C 4.10` / `V71.7-r17` / 任意自定义 `main.main`）** 的本地刷机前旗舰级全系统仿真与手工交互测试台，基于**统一版 QEMU `11.1.1`**（原生 Apple Silicon 构建，融合上游 `WonderLantern/z8-qemu`、`WonderLantern/z63-qemu` 精选 EXPEED 7 外设与本地 Z8 独占增强）。
 
 ---

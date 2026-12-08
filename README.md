@@ -2,10 +2,10 @@
 
 **English** | [简体中文](README.zh-CN.md) · [Detailed Feature & V71.7-r7 Emulation Reference (EN)](docs/features-and-usage.md) · [V71.7-r7 详细功能与仿真验证手册 (简体中文)](docs/features-and-usage.zh-CN.md)
 
-`z8-qemu` is an experimental QEMU-based hardware emulator for **Nikon Z8** (machines `nikon-z8-lab`, `nikon-z8-full-lab`, and `nikon-z8-bringup`), built on a unified **QEMU `11.1.1`** flagship stack combining upstream [WonderLantern/z8-qemu](https://github.com/WonderLantern/z8-qemu) (`d50b07d`), selectively ported EXPEED 7 peripherals from [WonderLantern/z63-qemu](https://github.com/WonderLantern/z63-qemu), and our built-in [`lab/`](lab/README.zh-CN.md) interactive workstation.
+`z8-qemu` is an experimental QEMU-based hardware emulator for **Nikon Z8** (machines `nikon-z8-lab`, `nikon-z8-full-lab`, and `nikon-z8-bringup`), built on a unified **QEMU `11.1.1`** flagship stack combining upstream [WonderLantern/z8-qemu](https://github.com/WonderLantern/z8-qemu) (`d50b07d`), selectively ported EXPEED 7 peripherals from [WonderLantern/z63-qemu](https://github.com/WonderLantern/z63-qemu), and our built-in [`lab/`](lab/README.md) interactive workstation.
 
 It lets you boot an extracted stock Z8 `MAIN` firmware image on **Linux, Windows WSL2, or macOS (Apple Silicon / Intel)**, drive native camera menus & 15+ fps Live View in your browser, hot-swap real Bayer scenes/photos into the ISP at runtime, capture RAW (`.NEF`) / HEVC / H.264 + 48 kHz audio onto a virtual CFexpress card, run C32/C64 Picture Control experiments, and perform **whole-guest emulation & automated verification** for both companion [`fenestra-z8`](https://github.com/YCX81/fenestra-z8) tracks without touching physical hardware:
-- **[New · Unified QEMU `11.1.1` Root Engine + Built-in `lab/` Workstation]**: Root `qemu/`, `plugins/`, `tools/build.py`, `tests/`, CI, and [`lab/`](lab/README.zh-CN.md) now natively build and test the unified **QEMU `11.1.1`** stack:
+- **[New · Unified QEMU `11.1.1` Root Engine + Built-in `lab/` Workstation]**: Root `qemu/`, `plugins/`, `tools/build.py`, `tests/`, CI, and [`lab/`](lab/README.md) now natively build and test the unified **QEMU `11.1.1`** stack:
   - **Upstream `WonderLantern/z8-qemu` (`d50b07d`)**: Wave5 H.264/HEVC encode & decode, HE/HE\* RAW, 48 kHz stereo host audio outlet, SDHCI 3.0 (`0x17820000`), 3-core DSP boot & session mailboxes, `144×168` Top-LCD, CFexpress cold-reset hotplug, and QEMU 11 API-7 `libz8trace` TCG plugin.
   - **Ported `WonderLantern/z63-qemu` EXPEED 7 Peripherals**: STM32 50 MHz sysclk / TIM10 throttle, I2C ch3 `0x68` ICM-42688-P 6-axis body IMU, Serial ch3 synthetic `"10-1000mm f/1"` Z-mount lens peer, and device-mode DWC3 (`0x17880000`) + USB Assist (`0x17a40000`) + USB/IP + pure-Python PTP client (`lab/z8_ptp_client.py`).
   - **Dynamic Real Bayer (`bayer-live`)**: Lock-free `NZ8B` shared-memory & `NZ9RAW1` file live Bayer injection (runtime switch ColorChecker / portrait / night bokeh / arbitrary PNG·JPG straight into the ISP with zero restart).
@@ -36,17 +36,17 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on **Linux, Windows
 
 | Clean 7-Row `Fenestra` Home Menu | `Plugin Manager` (All 5 `.wlm` Plugins) |
 | :---: | :---: |
-| ![Fenestra Home Menu](docs/images/v717-fenestra-home-zh.png) | ![Plugin Manager 5 WLM Plugins](docs/images/v717-plugin-manager-5wlm-zh.png) |
-| **Photo Shooting Menu Row 47 (`Select LUT` / `选择 LUT`)** | **Native 3D LUT Category Picker (`FENESTRA/LUTS/`)** |
-| ![Photo Shooting Menu Row 47](docs/images/v717-lut-photo-menu-zh.png) | ![3D LUT Categories](docs/images/v717-lut-categories-zh.png) |
-| **Paginated `.cube` File List in Photo Menu** | **Loaded 3D LUT Status (`Ready` / `已载入`)** |
-| ![3D LUT File List](docs/images/v717-lut-list-zh.png) | ![3D LUT Loaded Status](docs/images/v717-lut-loaded-zh.png) |
+| ![Fenestra Home Menu](docs/images/v717-fenestra-home-en.png) | ![Plugin Manager 5 WLM Plugins](docs/images/v717-plugin-manager-5wlm-en.png) |
+| **Photo Shooting Menu Row 47 (`Select LUT`)** | **Native 3D LUT Category Picker (`FENESTRA/LUTS/`)** |
+| ![Photo Shooting Menu Row 47](docs/images/v717-lut-photo-menu-en.png) | ![3D LUT Categories](docs/images/v717-lut-categories-en.png) |
+| **Paginated `.cube` File List in Photo Menu** | **Loaded 3D LUT Status (`Ready`)** |
+| ![3D LUT File List](docs/images/v717-lut-list-en.png) | ![3D LUT Loaded Status](docs/images/v717-lut-loaded-en.png) |
 | **Live View with Real-Time 3D LUT Applied** | **`3D LUT` Plugin (`lut.wlm`) Root Menu** |
-| ![Live View Active LUT](docs/images/v717-lut-liveview-active.png) | ![3D LUT Plugin Root Menu](docs/images/v717-lut-plugin-root-zh.png) |
+| ![Live View Active LUT](docs/images/v717-lut-liveview-active.png) | ![3D LUT Plugin Root Menu](docs/images/v717-lut-plugin-root-en.png) |
 | **`Film Simulation` (`filmsim.wlm`) Root Menu** | **`filmsim.wlm` Debug Subpage** |
-| ![FilmSim Root Menu](docs/images/v717-filmsim-root-zh.png) | ![FilmSim Debug Subpage](docs/images/v717-filmsim-debug-zh.png) |
+| ![FilmSim Root Menu](docs/images/v717-filmsim-root-en.png) | ![FilmSim Debug Subpage](docs/images/v717-filmsim-debug-en.png) |
 | **`Live Photo` (`livephoto.wlm`) Root Menu** | **Dual-Card C64 `Slot card` (`slotcard.wlm`)** |
-| ![Live Photo Plugin Root Menu](docs/images/v717-livephoto-root-zh.png) | ![Dual-Card C64 Slot Card](docs/images/v71-slotcard-en.png) |
+| ![Live Photo Plugin Root Menu](docs/images/v717-livephoto-root-en.png) | ![Dual-Card C64 Slot Card](docs/images/v71-slotcard-en.png) |
 | **Runtime `Portrait Video` Gate (`portrait.wlm`)** | |
 | ![Portrait Video Runtime Gate](docs/images/v71-portrait-wlm-en.png) | |
 
@@ -105,7 +105,7 @@ It lets you boot an extracted stock Z8 `MAIN` firmware image on **Linux, Windows
 ### 2. What `V71.7-r17` Verifies Across Automated & Whole-Guest Suites
 
 - **Real-Time 3D LUT Preview, Standby/Wake & Power-Switch Hardening (`#20-r17`: 17/17 PASS)**:
-  - Verifies native Photo Shooting Menu Row 47 (`Select LUT` / `选择 LUT`), 23-row paginated category & `.cube` browsing, **528 KiB L2-resident pre-baked `64×64×33` YCbCr 3D LUT**, Layer 0 live preview, 45.4MP JPEG grading with `0-diff` `.NEF`, Movie-mode `pool_suspend` (`0 B` RAM), cold-reboot restore/clear, and physical power-switch OFF→ON + `ev=15` wake recovery (`z8_unk = 0`, `panic = 0`).
+  - Verifies native Photo Shooting Menu Row 47 (`Select LUT`), 23-row paginated category & `.cube` browsing, **528 KiB L2-resident pre-baked `64×64×33` YCbCr 3D LUT**, Layer 0 live preview, 45.4MP JPEG grading with `0-diff` `.NEF`, Movie-mode `pool_suspend` (`0 B` RAM), cold-reboot restore/clear, and physical power-switch OFF→ON + `ev=15` wake recovery (`z8_unk = 0`, `panic = 0`).
 - **Continuous Model 2A Live Photo & `LIVE_BUSY` HUD (`#21-r17`: 41/41 PASS)**:
   - Verifies 3-shot overlapping continuous Live Photo bursts on the 24 MiB L1 ring buffer, JPG pairing ticket de-duplication, EVF/LCD `◎LIVE` icon attachment, and `LIVE_BUSY` (`0xc03→0xc07→0xc03`) state transitions (`z8_unk = 0`, `panic = 0`).
 - **Offline Verification Suites**:
@@ -173,7 +173,7 @@ python tests/test_unified_11_qemu.py --qemu .build/build/qemu-system-aarch64 --o
 ```bash
 cd lab
 ./start_lab.sh --main /path/to/your/z8-main.bin --raw ../.local/input.raw --port 8788
-# Open http://127.0.0.1:8788/ in your browser (see lab/README.zh-CN.md for full API & hardware controls)
+# Open http://127.0.0.1:8788/ in your browser (see lab/README.md for full API & hardware controls)
 ```
 
 ### 3. Prepare the Nikon Z8 C3.11 `MAIN` Image

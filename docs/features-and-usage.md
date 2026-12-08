@@ -70,7 +70,7 @@ Place your self-extracted, decrypted, uncompressed stock Nikon Z8 `C3.11` `MAIN`
 
 | Clean 7-Row `Fenestra` Home | `Plugin Manager` (5 `.wlm` Plugins) |
 | :---: | :---: |
-| ![Fenestra Home Menu](images/v717-fenestra-home-zh.png) | ![Plugin Manager 5 Plugins](images/v717-plugin-manager-5wlm-zh.png) |
+| ![Fenestra Home Menu](images/v717-fenestra-home-en.png) | ![Plugin Manager 5 Plugins](images/v717-plugin-manager-5wlm-en.png) |
 
 `FontCJK-ZhUI` attaches `CJK_EXT_1` + `CJK_EXT_2` (`3,755/3,755` SC + TC, `0` missing glyphs across all 5 plugins) whenever CJK UI is active; all 5 plugins poll `SLOTS_LANG_GET` (op `15`) every `1 s` for live EN / 简体中文 / 繁體中文 switching without reboot.
 
@@ -78,9 +78,9 @@ Place your self-extracted, decrypted, uncompressed stock Nikon Z8 `C3.11` `MAIN`
 
 | Photo Menu Row 47 (`Select LUT`) | Category Picker | `.cube` File List | Loaded Status |
 | :---: | :---: | :---: | :---: |
-| ![Photo Menu Row 47](images/v717-lut-photo-menu-zh.png) | ![LUT Categories](images/v717-lut-categories-zh.png) | ![LUT File List](images/v717-lut-list-zh.png) | ![LUT Loaded](images/v717-lut-loaded-zh.png) |
+| ![Photo Menu Row 47](images/v717-lut-photo-menu-en.png) | ![LUT Categories](images/v717-lut-categories-en.png) | ![LUT File List](images/v717-lut-list-en.png) | ![LUT Loaded](images/v717-lut-loaded-en.png) |
 | **Live View with Real-Time 3D LUT** | **`lut.wlm` Root Menu** | | |
-| ![Live View Active LUT](images/v717-lut-liveview-active.png) | ![lut.wlm Root Menu](images/v717-lut-plugin-root-zh.png) | | |
+| ![Live View Active LUT](images/v717-lut-liveview-active.png) | ![lut.wlm Root Menu](images/v717-lut-plugin-root-en.png) | | |
 
 - **Photo Shooting Menu Row 47 (`0x2DE7`)**: Opens 23-row paginated submenu (`Page 0x5D6`) with `Off` (`无LUT`), 20 items/page (`Prev`/`Next`), 10 built-in localized category labels (`01-Fuji-Film` .. `10-Creative-Vintage`) + custom folders + `Root LUTs` (`根目录 LUT`). Uses the `V71.7-r7` **528 KiB L2 pre-baked `64×64×33` YCbCr 3D LUT** (`0 B` heap growth, Class `0x24` frozen at `0xE8C000`).
 - **`lut.wlm` Root & Debug Controls**:
@@ -91,7 +91,7 @@ Place your self-extracted, decrypted, uncompressed stock Nikon Z8 `C3.11` `MAIN`
 
 | `filmsim.wlm` Root Menu | `filmsim.wlm` Debug Subpage |
 | :---: | :---: |
-| ![FilmSim Root](images/v717-filmsim-root-zh.png) | ![FilmSim Debug](images/v717-filmsim-debug-zh.png) |
+| ![FilmSim Root](images/v717-filmsim-root-en.png) | ![FilmSim Debug](images/v717-filmsim-debug-en.png) |
 
 - Root: `Apply Mode` (`Global`/`Per-NP3`, default `Global`), `Grain Intensity` (`Off`, `1..6`), `Grain Size` (`1 Small`/`2 Medium`/`3 Large`, default `2 Medium`), `Grain Texture` (`Soft (Zf)`/`Sharp`, default **`Sharp`**), `HDF Level` (`Off`/`Weak 1/8`/`Medium 1/4`/`Strong 1/2`), `Live Photo Link` (`Off`/`On`), `WYSIWYG Preview` (`Off`/`On`), `Bind Active NP3`, `Clear Active NP3`, `Debug Settings`.
 - Debug: `Hardware & Runtime` (`EL1:ON/DM S:<n> L:<n> [A|B]`), `Reset Defaults`.
@@ -100,7 +100,7 @@ Place your self-extracted, decrypted, uncompressed stock Nikon Z8 `C3.11` `MAIN`
 
 | `livephoto.wlm` Root Menu | `slotcard.wlm` Dual-Card C64 | `portrait.wlm` Runtime Gate |
 | :---: | :---: | :---: |
-| ![Live Photo Root](images/v717-livephoto-root-zh.png) | ![Slot Card EN](images/v71-slotcard-en.png) | ![Portrait Video EN](images/v71-portrait-wlm-en.png) |
+| ![Live Photo Root](images/v717-livephoto-root-en.png) | ![Slot Card EN](images/v71-slotcard-en.png) | ![Portrait Video EN](images/v71-portrait-wlm-en.png) |
 
 - **`livephoto.wlm`**: Root (`Live Photo` `Off`/`On`, `Shutter Sound` `On`/`Off` full-duplex `0.0 ms` gap, `Playback Key` `REC`/`Off`, `Status`, `Debug Settings`); Debug (`Capture Stats`, `Wave5 & Audio`, `Playback & Drive`, `Flag & Log`, `Export LIVELOG.BIN`).
 - **`slotcard.wlm`**: Root (`Slot Limit` `C64`/`C32`, `Storage Card` `Auto`/`CFexpress (A)`/`SD (B)`, `Debug Settings`); Debug (`Slot State`, `Store Journal`, `Boot Card Latch` `CSL1:...`).
