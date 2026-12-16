@@ -116,12 +116,20 @@ class Peer:
 
     def handle(self):
         hits_by_pc={}
-        for cpu in range(4):
-            text=self.g.qmp.hmp('info registers',cpu)
-            regs={k:int(v,16) for k,v in re.findall(r'\b(X\d\d|PC|SP)=([0-9a-fA-F]+)',text)}
-            pc=regs['PC']
-            if pc in self.points:
-                hits_by_pc.setdefault(pc,[]).append((pc,self.points[pc],cpu,regs))
+        cpu_registers=getattr(self,'_cached_cpu_registers',None)
+        self._cached_cpu_registers=None
+        if cpu_registers is None:
+            for cpu in range(4):
+                text=self.g.qmp.hmp('info registers',cpu)
+                regs={k:int(v,16) for k,v in re.findall(r'\b(X\d\d|PC|SP)=([0-9a-fA-F]+)',text)}
+                pc=regs['PC']
+                if pc in self.points:
+                    hits_by_pc.setdefault(pc,[]).append((pc,self.points[pc],cpu,regs))
+        else:
+            for cpu,regs in cpu_registers:
+                pc=regs['PC']
+                if pc in self.points:
+                    hits_by_pc.setdefault(pc,[]).append((pc,self.points[pc],cpu,regs))
         # QEMU stops the whole SMP guest for a GDB breakpoint. More than one
         # vCPU can consequently report the same PC in this snapshot. A
         # breakpoint is global, so remove and service it once per address;

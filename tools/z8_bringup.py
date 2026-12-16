@@ -82,7 +82,7 @@ class QMP:
         self.stream = None
         try:
             self.socket.connect(str(path))
-            self.stream = self.socket.makefile('rwb', buffering=0)
+            self.stream = self.socket.makefile('rb', buffering=65536)
             self.greeting = self.read()
             if 'QMP' not in self.greeting:
                 raise RuntimeError('Missing QMP greeting')
@@ -98,7 +98,7 @@ class QMP:
         return json.loads(line)
 
     def command(self, operation, **arguments):
-        self.stream.write(json.dumps(dict(execute=operation, arguments=arguments)).encode() + b'\n')
+        self.socket.sendall(json.dumps(dict(execute=operation, arguments=arguments)).encode() + b'\n')
         while True:
             message = self.read()
             if 'event' in message:

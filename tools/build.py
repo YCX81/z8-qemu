@@ -148,6 +148,9 @@ def main():
     p.add_argument('--archive', type=Path, help='Optional pre-downloaded original upstream tarball')
     p.add_argument('--jobs', type=int, default=4)
     p.add_argument('--prepare-only', action='store_true', help='Extract and apply overlay without compiling')
+    p.add_argument('--extra-cflags', default=None, help='Optional extra C compiler flags passed to QEMU configure')
+    p.add_argument('--lto', action='store_true', help='Enable link-time optimization (--enable-lto) in QEMU configure')
+    p.add_argument('--reconfigure', action='store_true', help='Force re-running QEMU configure even if build.ninja exists')
     a = p.parse_args()
     if os.name == 'nt':
         p.error('Build in Linux, macOS, or an explicitly selected WSL distribution')
@@ -193,11 +196,15 @@ def main():
         '--disable-debug-info',
         '--enable-plugins',
     ]
+    if a.extra_cflags:
+        options.append(f'--extra-cflags={a.extra_cflags}')
+    if a.lto:
+        options.append('--enable-lto')
     if sys.platform == 'darwin':
         options.extend(['--disable-cocoa', '--disable-pvg'])
         py = shutil.which('python3.11') or shutil.which('python3.14') or sys.executable
         options.insert(0, f'--python={py}')
-    if not (build / 'build.ninja').exists():
+    if a.reconfigure or not (build / 'build.ninja').exists():
         subprocess.run([str(source / 'configure'), *options], cwd=build, env=env, check=True)
     subprocess.run(['ninja', '-j', str(a.jobs), 'qemu-system-aarch64'], cwd=build, env=env, check=True)
     binary = build / 'qemu-system-aarch64'

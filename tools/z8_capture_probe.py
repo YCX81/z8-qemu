@@ -500,7 +500,7 @@ class CapturePeer(Peer):
                 lcd=state(self.g,'engine1548-scanout-state')))
         self.enqueue_external(body, 2)
 
-    def handle(self):
+    def handle(self, clock_state=None):
         writer_session = getattr(self, 'writer_session', None)
         writer_handled = writer_session.handle() if writer_session else False
         if self.g.data.get('capture_pixels_enabled'):
@@ -522,7 +522,19 @@ class CapturePeer(Peer):
         observations = []
         seen = set()
         cpu_registers = []
+        if clock_state is None and hasattr(self.g.qmp, 'command'):
+            clock_state = state(self.g, 'runtime-clock-state')
+        cpus_meta = clock_state.get('cpus') if isinstance(clock_state, dict) else None
+        cpu_pcs = {c['index']: c['pc'] for c in cpus_meta} if (
+            isinstance(cpus_meta, list) and len(cpus_meta) == 4 and all('index' in c and 'pc' in c for c in cpus_meta)
+        ) else None
+        interesting_pcs = set(self.points)
+        if self.cseq.enabled:
+            interesting_pcs.update((self.cseq.ENTRY, self.cseq.REARM))
         for cpu in range(4):
+            if cpu_pcs is not None and cpu_pcs[cpu] not in interesting_pcs:
+                cpu_registers.append((cpu, {'PC': cpu_pcs[cpu]}))
+                continue
             registers = self.g.qmp.hmp('info registers', cpu)
             regs = {k:int(v,16) for k,v in re.findall(r'\b(X\d\d|PC|SP)=([0-9a-fA-F]+)', registers)}
             cpu_registers.append((cpu, regs))
@@ -535,11 +547,20 @@ class CapturePeer(Peer):
         try:
             rearm = self.cseq.transition(cpu_registers)
         except RuntimeError as error:
-            self.g.data['capture_trace']['cseq_identity_failure'] = dict(error=str(error),
-                cpus=[dict(cpu=cpu, pc=hex(regs['PC']), sp=hex(regs['SP']),
-                           lr=hex(regs['X30']), x0=hex(regs['X00'])) for cpu, regs in cpu_registers])
+            full_cpus = []
+            for cpu, regs in cpu_registers:
+                if 'SP' not in regs:
+                    text = self.g.qmp.hmp('info registers', cpu)
+                    regs = {k:int(v,16) for k,v in re.findall(r'\b(X\d\d|PC|SP)=([0-9a-fA-F]+)', text)}
+                full_cpus.append(dict(cpu=cpu, pc=hex(regs['PC']), sp=hex(regs['SP']),
+                                      lr=hex(regs['X30']), x0=hex(regs['X00'])))
+            self.g.data['capture_trace']['cseq_identity_failure'] = dict(error=str(error), cpus=full_cpus)
             raise
-        handled = super().handle()
+        self._cached_cpu_registers = cpu_registers
+        try:
+            handled = super().handle()
+        finally:
+            self._cached_cpu_registers = None
         if rearm is not None:
             self.arm(rearm, 'capture_cseq_dispatch' if rearm == self.cseq.ENTRY else 'capture_cseq_rearm')
         for pc,label,cpu,regs in observations:
@@ -721,14 +742,14 @@ def run(args):
                     raise InterruptedError('Owned probe stop requested')
                 if 'Z9_UNKNOWN' in g.log():
                     raise RuntimeError('Unmodeled hardware access; inspect the captured first fault')
-                running=g.qmp.command('query-status')['running']
-                if not running:
-                    handled=peer.handle()
+                clock_state=state(g,'runtime-clock-state')
+                if not clock_state['running']:
+                    handled=peer.handle(clock_state=clock_state)
                     if not handled and not explicit_stop:
                         raise RuntimeError('Guest stopped outside registered input/trace boundaries')
                     explicit_stop=False; g.qmp.command('cont'); continue
-                clock.tick()
-                now=peer.now()
+                clock.tick(clock_state=clock_state)
+                now=clock_state['virtual_ns']
                 eligible=peer.active_contact is None and now>=ready_at
                 if eligible and (index==0 or (args.wait_liveview and index==shutter_start and not args.menu_only)):
                     lcd=state(g,'engine1548-scanout-state')

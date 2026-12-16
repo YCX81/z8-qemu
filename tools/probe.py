@@ -9,13 +9,13 @@ class QMP:
         self.sock = socket.socket(socket.AF_UNIX)
         self.sock.settimeout(3)
         self.sock.connect(str(path))
-        self.fp = self.sock.makefile('rwb', buffering=0)
+        self.fp = self.sock.makefile('rb', buffering=65536)
         self.events = []
         self.greeting = json.loads(self.fp.readline())
         self.command('qmp_capabilities')
 
     def command(self, name, **args):
-        self.fp.write(json.dumps({'execute': name, 'arguments': args}).encode() + b'\n')
+        self.sock.sendall(json.dumps({'execute': name, 'arguments': args}).encode() + b'\n')
         while True:
             line = self.fp.readline()
             if not line:

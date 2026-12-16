@@ -32,7 +32,7 @@ def _wait_at(g, pc, *, preferred_x19=None):
                 g.qmp.command('stop')
                 expired = True
                 break
-            time.sleep(.01)
+            time.sleep(.002)
         _check_cancelled(g)
         early = getattr(g,'early_shutdown_observer',None)
         handled = early.handle() if early and not expired and 'Z9_UNKNOWN' not in g.log() else False

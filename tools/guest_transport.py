@@ -19,7 +19,8 @@ class Transport:
             self.qt = socket.socket(socket.AF_UNIX)
             self.qt.settimeout(3)
             self.qt.connect(str(self.runtime/'qtest.sock'))
-            self.fp = self.qt.makefile('rwb', buffering=0)
+            self.fp = self.qt.makefile('rb', buffering=65536)
+            self._gdb_buf = bytearray()
             if self.accelerator != 'qtest':
                 self.gdb = socket.socket(socket.AF_UNIX)
                 self.gdb.settimeout(3)
@@ -38,7 +39,7 @@ class Transport:
             raise
 
     def qt_command(self, command):
-        self.fp.write(command.encode()+b'\n')
+        self.qt.sendall(command.encode()+b'\n')
         while True:
             reply = self.fp.readline().decode().strip()
             if not reply.startswith('IRQ '):
@@ -67,29 +68,41 @@ class Transport:
         if not condition:
             raise AssertionError(name)
 
+    def _gdb_read_until(self, sentinel):
+        buf = getattr(self, '_gdb_buf', None)
+        if buf is None:
+            buf = self._gdb_buf = bytearray()
+        while True:
+            idx = buf.find(sentinel)
+            if idx != -1:
+                out = bytes(buf[:idx])
+                del buf[:idx + 1]
+                return out
+            chunk = self.gdb.recv(4096)
+            if not chunk:
+                raise EOFError('GDB disconnected')
+            buf.extend(chunk)
+
+    def _gdb_read_exact(self, count):
+        buf = getattr(self, '_gdb_buf', None)
+        if buf is None:
+            buf = self._gdb_buf = bytearray()
+        while len(buf) < count:
+            chunk = self.gdb.recv(4096)
+            if not chunk:
+                raise EOFError('GDB disconnected at checksum')
+            buf.extend(chunk)
+        out = bytes(buf[:count])
+        del buf[:count]
+        return out
+
     def rsp(self, command, *, expect_ok=True, accept_stop=False):
         body = command.encode()
         self.gdb.sendall(b'$'+body+b'#'+f'{sum(body)&255:02x}'.encode())
         while True:
-            char = self.gdb.recv(1)
-            while char != b'$':
-                if not char:
-                    raise EOFError('GDB disconnected')
-                char = self.gdb.recv(1)
-            reply = bytearray()
-            while True:
-                char = self.gdb.recv(1)
-                if char == b'#':
-                    break
-                if not char:
-                    raise EOFError('GDB disconnected in packet')
-                reply += char
-            checksum = b''
-            while len(checksum) < 2:
-                char = self.gdb.recv(2-len(checksum))
-                if not char:
-                    raise EOFError('GDB disconnected at checksum')
-                checksum += char
+            self._gdb_read_until(b'$')
+            reply = self._gdb_read_until(b'#')
+            checksum = self._gdb_read_exact(2)
             if checksum != f'{sum(reply)&255:02x}'.encode():
                 raise RuntimeError('bad GDB checksum')
             self.gdb.sendall(b'+')

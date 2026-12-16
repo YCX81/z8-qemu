@@ -34,8 +34,9 @@ class Peer:
         guest.data['diagnostic_global1_boundary_input'] = self.record
         (guest.out/'global1-boundary-peer-source.py').write_bytes(Path(__file__).read_bytes())
 
-    def tick(self):
-        clock=json.loads(self.g.qmp.command('qom-get',path='/machine',property='runtime-clock-state'))
+    def tick(self, clock_state=None):
+        clock=clock_state if clock_state is not None else json.loads(
+            self.g.qmp.command('qom-get',path='/machine',property='runtime-clock-state'))
         if not clock['running']:
             return
         now = clock['virtual_ns']/1e9

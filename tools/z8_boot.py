@@ -54,7 +54,7 @@ def observe(g, points, *, timeout=30):
             g.qmp.command('cont')
             while g.qmp.command('query-status')['running'] and time.monotonic() < deadline:
                 strict_check(g)
-                time.sleep(.01)
+                time.sleep(.002)
             g.qmp.command('stop')
             strict_check(g)
             for cpu in range(4):
