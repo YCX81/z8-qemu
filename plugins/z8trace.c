@@ -3,6 +3,9 @@
  * Adapted observation mechanisms from RdWing/z63-qemu z63watch/z63ftrace/z63log.
  * Explicit user addresses only: no donor firmware hooks, stack scan or writes.
  */
+#if !defined(__APPLE__) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include <errno.h>
 #include <fcntl.h>
 #include <glib.h>

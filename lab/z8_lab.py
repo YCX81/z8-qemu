@@ -215,7 +215,7 @@ FULL_EXTRA_PROPERTIES: list[str] = [
 
 # Unified QEMU 11.1.1 verified full property suite (base + capture + HE/HE* + Wave5 + Audio + DSP + EXPEED 7 Step 2-3)
 UNIFIED_11_EXTRA_PROPERTIES: list[str] = [
-    "zr-sd-empty-fixture=on",
+    "z8-sd-empty-fixture=on",
     "raw-pipeline-input-pair-model=on",
     "raw-pipeline-151c-completion-model=on",
     "raw-pipeline-1514-completion-model=on",
@@ -688,15 +688,15 @@ class Z8LabGuest(Transport):
         self.cancel_event = None
         self.supported_props = get_supported_machine_props(binary)
         self.is_qemu_11 = (
-            "zr-sd-empty-fixture" in self.supported_props
-            and "z8-sd-empty-fixture" not in self.supported_props
+            "usb-dwc3-model" in self.supported_props
+            or "zr-sd-empty-fixture" in self.supported_props
         )
 
         base_props = json.loads((Z8_QEMU_ROOT / "profiles/z8-model-properties.json").read_text())["properties"]
         props_map: dict[str, str] = {}
         for item in base_props:
             k, v = item.split("=", 1)
-            if k == "z8-sd-empty-fixture" and self.is_qemu_11:
+            if k == "z8-sd-empty-fixture" and k not in self.supported_props and "zr-sd-empty-fixture" in self.supported_props:
                 k = "zr-sd-empty-fixture"
             if k in self.supported_props:
                 props_map[k] = v

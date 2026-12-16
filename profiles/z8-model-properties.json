@@ -71,7 +71,7 @@
     "orientation-fixture=on",
     "multi-io-counter-model=on",
     "engine150d-readback-input=0:0:0:0:0",
-    "zr-sd-empty-fixture=on"
+    "z8-sd-empty-fixture=on"
   ],
   "parameter_classes": [
     {
@@ -153,7 +153,7 @@
     {
       "id": "z8_empty_sd",
       "properties": [
-        "zr-sd-empty-fixture"
+        "z8-sd-empty-fixture"
       ],
       "source": "Z8-specific syscon/no-card branch in qemu/nikon-z8-lab.c, exercised by tests/test_z8_syscon.py and tests/test_z8_storage_control.py.",
       "assumptions": "Models an empty SD slot only; does not establish card import, NEF output or real media compatibility.",

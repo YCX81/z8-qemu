@@ -20,7 +20,7 @@ class PropertiesTests(unittest.TestCase):
     def test_preserves_existing_functional_values_with_explicit_z8_identity(self):
         previous = json.loads((props.ROOT / 'tools/model-properties.json').read_text())
         self.assertEqual(self.profile['properties'],
-                         previous['properties'] + ['zr-sd-empty-fixture=on'])
+                         previous['properties'] + ['z8-sd-empty-fixture=on'])
         self.assertEqual(self.profile['machine'], 'nikon-z8-bringup')
         self.assertNotEqual(self.profile['firmware_sha256'], previous['firmware_sha256'])
         self.assertEqual(self.profile['firmware_bytes'], 81807709)

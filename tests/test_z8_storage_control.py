@@ -7,7 +7,7 @@ from pathlib import Path
 from check_z8_machine import sha256
 from test_z8_syscon import case
 
-EMPTY = ('zr-sd-empty-fixture=on',)
+EMPTY = ('z8-sd-empty-fixture=on',)
 
 
 def run(binary):
@@ -52,7 +52,7 @@ def run(binary):
                         operation=('readl', 0x17820200, 4)))
     item = case(binary, 'empty option rejects base Z8 machine', machine='nikon-z8-lab',
                 bootstrap=True, extra_properties=EMPTY, steps=[])
-    expected = 'requires ZR at machine creation'
+    expected = 'requires Z8 full lab at machine creation'
     item['expected_startup_rejection'] = expected
     item['passed'] = (expected in item.get('stderr', '') and item['returncode'] != 0
                       and item['owned_qemu_stopped'])

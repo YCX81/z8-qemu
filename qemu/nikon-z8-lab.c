@@ -348,7 +348,7 @@ struct NikonZ8State {
     uint32_t control_17a0010[4];
     uint32_t usb_soc_config[4];
     uint32_t zr_control1782_config[10];
-    bool zr_sd_empty_fixture;
+    bool z8_sd_empty_fixture;
     /* Optional runtime-toggled access log for the 0x17a00000 glue block
      * (card-detect channel discrimination, 2026-11-05). Diagnostic only:
      * changes no modelled value. */
@@ -20073,7 +20073,7 @@ static uint64_t unknown_read(void *opaque, hwaddr addr, unsigned size)
         /* ZR 40291648..402916a4 consumes inverted bit0 as card presence.
          * Empty-slot input is explicit and independent of retained setup;
          * a configuration write cannot attach a card or finish a transfer. */
-        if (addr == 0x17a0000c && s->zr_sd_empty_fixture) {
+        if (addr == 0x17a0000c && s->z8_sd_empty_fixture) {
             return (*zr_control & ~1u) | 1;
         }
         return *zr_control;
@@ -20438,7 +20438,7 @@ static uint64_t unknown_read(void *opaque, hwaddr addr, unsigned size)
      * delivers the natural events: ring 0xa0341f2e0 receives id 23
      * (CardRemove) on card-out and ids 22 (CardInsert) + 24
      * (CardMountComplete) on card-in. Slot1/SD reads 0x17a0000c bit0 the
-     * same way (forced empty by zr-sd-empty-fixture). No model change was
+     * same way (forced empty by z8-sd-empty-fixture). No model change was
      * needed for this chain; runs e2b-run3/4/5 (see the E2b report). */
     if (s->pcie_empty_fixture && size == 4 &&
         addr >= 0x17a00034 && addr <= 0x17a0004c && (addr & 7) == 4) {
@@ -20755,7 +20755,7 @@ static void unknown_write(void *opaque, hwaddr addr, uint64_t value,
     uint32_t usb_mask;
     uint32_t *zr_control = zr_control1782_word(s, addr, size, &usb_mask);
     if (zr_control && !(value & ~usb_mask)) {
-        *zr_control = (addr == 0x17a0000c && s->zr_sd_empty_fixture) ? value & ~1u : value;
+        *zr_control = (addr == 0x17a0000c && s->z8_sd_empty_fixture) ? value & ~1u : value;
         fprintf(stderr, "ZR_1782_CONFIG addr=%" HWADDR_PRIx " value=%x; no transfer/IRQ\n",
                 addr, (uint32_t)value);
         return;
@@ -23105,20 +23105,20 @@ static bool get_nand_fixture(Object *obj, Error **errp)
     return NIKON_Z8_LAB(obj)->nand_fixture;
 }
 
-static bool get_zr_sd_empty_fixture(Object *obj, Error **errp)
+static bool get_z8_sd_empty_fixture(Object *obj, Error **errp)
 {
-    return NIKON_Z8_LAB(obj)->zr_sd_empty_fixture;
+    return NIKON_Z8_LAB(obj)->z8_sd_empty_fixture;
 }
 
-static void set_zr_sd_empty_fixture(Object *obj, bool value, Error **errp)
+static void set_z8_sd_empty_fixture(Object *obj, bool value, Error **errp)
 {
     NikonZ8State *s = NIKON_Z8_LAB(obj);
     if (!(object_dynamic_cast(obj, MACHINE_TYPE_NAME("nikon-zr-lab")) || object_dynamic_cast(obj, MACHINE_TYPE_NAME("nikon-z8-full-lab"))) ||
         s->image_ram.ram || s->image_ram.rom_device) {
-        error_setg(errp, "zr-sd-empty-fixture requires ZR at machine creation");
+        error_setg(errp, "z8-sd-empty-fixture requires Z8 full lab at machine creation");
         return;
     }
-    s->zr_sd_empty_fixture = value;
+    s->z8_sd_empty_fixture = value;
 }
 
 static void set_nand_fixture(Object *obj, bool value, Error **errp)
@@ -23689,7 +23689,7 @@ static void nikon_z8_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_str(oc, "engine150d-readback-input", NULL, set_engine150d_readback_input);
     object_class_property_add_str(oc, "engine150d-readback-state", get_engine150d_readback_state, NULL);
     object_class_property_add_bool(oc, "nand-fixture", get_nand_fixture, set_nand_fixture);
-    object_class_property_add_bool(oc, "zr-sd-empty-fixture", get_zr_sd_empty_fixture, set_zr_sd_empty_fixture);
+    object_class_property_add_bool(oc, "z8-sd-empty-fixture", get_z8_sd_empty_fixture, set_z8_sd_empty_fixture);
     object_class_property_add_bool(oc, "zr-dsi-command-model", get_zr_dsi_command_model, set_zr_dsi_command_model);
     object_class_property_add_str(oc, "zr-dsi-state", get_zr_dsi_state, NULL);
     object_class_property_add_bool(oc, "zr-lcd-control-fixture", get_zr_lcd_control_fixture, set_zr_lcd_control_fixture);
