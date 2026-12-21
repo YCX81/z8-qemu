@@ -1,21 +1,21 @@
 # Building
 
-2026-11-15 · [V62 Live 源码与构建环境](https://github.com/YCX81/fenestra-z8/blob/z8-c311/research/z8-live/build-tools/livediag/feat-onemov/RELEASE-v62.md): 实际构建/整机 QEMU 在 Windows 的 WSL Linux 运行，Mac 保存归档及交付副本。V62 包含 Log 文字与 Live 快门声修复，保留 V61 RAW 跨卡回放；用户已确认编译、测试和实机验证完成，本次发布不重复执行。V62 的音频模型实验保留在该源码检查点，不自动加入本仓库默认构建。
+Use Linux (or macOS with Homebrew) with Python 3.12+, GCC/Clang, Ninja, patch,
+pkg-config, GLib, Pixman, zlib, libfdt, libjpeg, x264, x265 and FFmpeg
+development headers. Install the Python dependencies from `requirements.txt` in
+a virtual environment. See the README for Ubuntu and macOS commands.
 
-For a feature-by-feature entry point, see the [Chinese usage guide](features-and-usage.zh-CN.md). The November Wave5 / CFexpress / EXMCU sources are archived under `experiments/20261111/`; this builder does not automatically apply them. Their original prepared trees and private laboratory inputs must be restored separately.
-
-Use Linux with Python 3.12+, GCC/Clang, Ninja, patch, pkg-config, GLib, Pixman,
-zlib, libfdt and libjpeg development headers. Install the Python dependencies from
-`requirements.txt` in a virtual environment. See the README for Ubuntu commands.
-
-`python tools/build.py --work-dir /your/linux/path --jobs 2` downloads only
-the upstream QEMU 10.2.4 source archive, validates its SHA-256, extracts into
-that work directory, installs the source overlay and builds AArch64 TCG.
+`python tools/build.py --work-dir /your/linux/path --jobs 4` downloads only
+the upstream QEMU 11.1.1 source archive, validates its SHA-256, extracts into
+that work directory, installs the unified Z8 source overlay, builds AArch64 TCG,
+and compiles the QEMU 11 API-7 `libz8trace` plugin. Pass `--extra-cflags` to
+forward host-specific optimization flags (for example `-O3 -march=native`) to
+QEMU's configure script.
 It writes `.local/build-manifest.json` with the binary and source hashes.
 
-For an existing upstream archive use `--archive /path/qemu-10.2.4.tar.xz`.
+For an existing upstream archive use `--archive /path/qemu-11.1.1.tar.xz`.
 The required archive SHA-256 is
-`821b545b92f165e57dddccac5077d76d4d436a226595b8813ad59306bbfd0746`.
+`079ffbff8a7111bbc89022107cbabf3bbfd614d5fc9d7cc675991196aca12482`.
 Every cached archive is checked again before extraction. Automatic downloads use
 a 30-second socket timeout, a 120-second deadline checked between reads, and
 at most three attempts with bounded backoff. A temporary file replaces the
@@ -49,7 +49,7 @@ the QEMU build directory, completed emulator binaries, firmware or runtime
 artifacts. The archive must pass the same SHA-256 check after cache restore.
 Compiler-cache restoration is enabled for main pushes and pull requests;
 saving is restricted to successful main pushes. Actual PR cache hits have not
-yet been verified. QEMU 10.2.4's configure
+yet been verified. QEMU 11.1.1's configure
 accepts the `CC`/`CXX` environment and explicitly refreshes configure-test
 results through `CCACHE_RECACHE`; CI selects `ccache gcc`/`ccache g++` and still
 runs configure, Ninja and the firmware-free tests on each build. Cache contents

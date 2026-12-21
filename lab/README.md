@@ -1,8 +1,8 @@
-# Nikon Z8 Unified Interactive Lab (`z8-interactive-lab`)
+# Nikon Z8 Unified Interactive Lab (`lab/`)
 
 **English** | [简体中文](README.zh-CN.md)
 
-A flagship local pre-flash whole-system emulator and manual interactive test bench for **Nikon Z8 (`C3.11` / `V71.7-r25` No-Fenestra `C 4.10` / `V71.7-r17` / any custom `main.main`)**, built on the **unified QEMU `11.1.1`** stack (native Apple Silicon build combining upstream `WonderLantern/z8-qemu`, selectively ported EXPEED 7 peripherals from `WonderLantern/z63-qemu`, and local Z8-exclusive enhancements).
+A local whole-system hardware emulator and interactive browser console for **Nikon Z8 (`C 3.11`)**, built on the **unified QEMU `11.1.1`** stack (combining upstream `WonderLantern/z8-qemu`, selectively ported EXPEED 7 peripherals from `WonderLantern/z63-qemu`, and local Z8 hardware enhancements).
 
 ---
 
@@ -10,10 +10,10 @@ A flagship local pre-flash whole-system emulator and manual interactive test ben
 
 ### Step 1: Unified QEMU `11.1.1` Base + Z8-Exclusive Enhancements
 - **Upgraded to upstream `WonderLantern/z8-qemu` (commit `d50b07d`, QEMU `11.1.1`)**:
-  - Full **Wave5 video encode/decode** (`wave5-vpu-model` + `wave5-host-codec-diagnostic` + `wave5-host-decoder-diagnostic`, backed by Homebrew `ffmpeg 9.1` `libavcodec`) plus a local **16-aligned coded height / `YUVJ420P` fix** (`wave5-coded-height-align`);
+  - Full **Wave521C video encode/decode** (`wave5-vpu-model` + `wave5-host-codec-diagnostic` + `wave5-host-decoder-diagnostic`, backed by `libavcodec`), including the local **16-aligned coded height / `YUVJ420P` fix** (`wave5-coded-height-align`) and **`INT_WAVE5_BSBUF_FULL` + `W5_UPDATE_BS` `R_BS0↔R_BS1` bitstream ring-wrap** support;
   - Native **HE / HE\* compression pipeline** (`engine152c-stream-receiver-model`, `engine152c-he-still-model`) and **CPU-RAM 45MP JPEG injection** (`engine15e2-cpu-ram-source-model`);
   - **48 kHz stereo body audio output** (`serial5-audio-output` → `wav` / `coreaudio`, with one-click `audio-out.wav` download in the web console) + **TX16 narrow 16-bit chime/SFX models** (`serial5-tx16-ring-model`, `serial5-tx16-sfx-model`);
-  - Real **SDHCI controller** (`0x17820000`) and **3-core DSP boot & full session mailboxes** (`dsp-boot-mailbox-model` + `dsp-session-init-model` + `dsp-motion-functional-model` + `dsp-correction-init-model`);
+  - Real **SDHCI controller** (`0x17820000`, `z8-sd-empty-fixture`) and **3-core DSP boot & full session mailboxes** (`dsp-boot-mailbox-model` + `dsp-session-init-model` + `dsp-motion-functional-model` + `dsp-correction-init-model`);
   - **Native STM32F4 EX MCU** + **`144×168` Top-LCD shoulder display** rendering (`toplcd-live`) + QEMU 11 API-7 **`libz8trace.dylib`** dynamic instrumentation plugin;
   - Retains all local Z8-exclusive enhancements: zero-stop **`scanout-live` v2** (`<IIIIIIIIQQQQ` 64-byte seqlock shared memory carrying LCD + Top-LCD + eye-sensor status flags), **eye proximity sensor** (GPIO44 `0x0d15100c` bit13 + GIC INTID 68 + I2C ch3 `0x38`, defaults to away = rear LCD, live toggle to EVF), **CFexpress cold-reset hotplug** (`cfexpress-card` / `cfexpress-card-present`), `icount_set_warp_inhibit`, and the `nikon-z8-bringup` machine alias (inheriting all `nikon-z8-full-lab` capabilities).
 
@@ -26,8 +26,8 @@ Cross-checked address-by-address against local Z8 `C3.11` firmware—the EXPEED 
 
 ### Step 3: Dynamic Real Bayer Sensor Sources
 - **Dynamic Bayer shared-memory hot injection (`bayer-live` / `bayer-live-file`)**:
-  - Breaks completely free of static color bars! Streams any 12/14-bit linear RGGB sensor frame over `NZ8B` 64-byte seqlock shared memory, automatically invalidates `raw_pipeline_cache[0..2]`, and refreshes real Z8 Live View within 1 second without restarting QEMU (ideal for testing 3D LUTs, Film Simulation, HDF highlight halation, auto-metering, and portrait/bird scenes).
-  - Companion [`bayer_feed.py`](bayer_feed.py) includes 5 built-in test scenes (`colorchecker` 24-patch chart, `night_hdf` night bokeh highlights, `portrait`, `bird_sky` bird in blue sky, `gradient` tonal ramp) plus **direct upload of any PNG / JPG / WebP photo converted live into 12-bit RGGB for sensor injection**.
+  - Breaks completely free of static color bars! Streams any 12/14-bit linear RGGB sensor frame over `NZ8B` 64-byte seqlock shared memory, automatically invalidates `raw_pipeline_cache[0..2]`, and refreshes real Z8 Live View within 1 second without restarting QEMU (ideal for testing ISP color pipelines, highlight response, auto-metering, and real photo scenes).
+  - Companion [`bayer_feed.py`](bayer_feed.py) includes 5 built-in test scenes (`colorchecker` 24-patch chart, `night_hdf` night highlight bokeh, `portrait`, `bird_sky` bird in blue sky, `gradient` tonal ramp) plus **direct upload of any PNG / JPG / WebP photo converted live into 12-bit RGGB for sensor injection**.
 
 ---
 
@@ -41,36 +41,32 @@ cd lab
 Open **`http://127.0.0.1:8788/`** in your browser (automatically loads unified QEMU `11.1.1`, defaults to the Chinese camera UI, and spins up `bayer.shm`, `usbip.sock`, and 48 kHz WAV audio recording).
 
 The right-hand control panel provides **4 tabs**:
-1. **Live Diagnostics**: Firmware Build ID, active menu page, NoFenestra hardware gates, V71.7 Layer 0 / 3D LUT, Live Photo, and playback status.
-2. **Peripherals & Sensor Source (New)**:
-   - **Dynamic Sensor Source**: One-click live switching between stock color bars / 24-patch ColorChecker / Night Bokeh HDF / Portrait / Bird Sky / Gradient, or pick a local PNG/JPG image to stream directly into the sensor.
+1. **Live Diagnostics**: Firmware Build ID, active menu page, virtual 48 kHz microphone state, and hardware safety counters (`Z8_UNK`, `Z9_UNK`, `PANIC`, `ERR`).
+2. **Peripherals & Sensor Source**:
+   - **Dynamic Sensor Source**: One-click live switching between stock color bars / 24-patch ColorChecker / Night Highlights / Portrait / Bird Sky / Gradient, or pick a local PNG/JPG image to stream directly into the sensor.
    - **Eye-Sensor EVF & Virtual Z Lens**: Toggle rear LCD ↔ eye-on EVF, mount/unmount the lens, and adjust focal length across `10–1000mm` via slider or preset buttons.
    - **6-Axis Body IMU**: One-click switch between Level Static / Portrait 90° / Overhead 90° / Horizontal Pan / Handheld Micro-Shake (`sine`).
    - **USB-C DWC3 / USB/IP**: Plug/unplug the USB-C cable and view the USB/IP PTP connect command and enumeration status.
-3. **Firmware & Virtual Card**: Hot-swap firmware images, switch card presets (`nofenestra` / `fenestra` / `blank` / `safeflag` / `none`), import `.cube` LUTs, and browse/download files on the virtual card.
+3. **Firmware & Virtual Card**: Hot-swap any local `MAIN` image from `.local/firmware/` (or `--main`), choose virtual exFAT card mode (`blank` / `dir` with `--card-dir` / `none`), and browse/download files on the virtual card.
 4. **Events & Logs**: Live action event stream and QEMU `stderr` tail log.
 
 ### Common Launch Options
 
 ```bash
-# 1. Test any firmware image (stock C3.11 or custom main.main)
-./start_lab.sh --main /path/to/your/main.main
+# 1. Boot a Z8 C 3.11 MAIN firmware image with a blank 8 GiB virtual exFAT card
+./start_lab.sh --main /path/to/z8-c311-main.bin
 
-# 2. Test blank-card Safe Bypass (NO_CARD) or SAFE.FLAG bypass
-./start_lab.sh --card-mode blank
-./start_lab.sh --card-mode safeflag
+# 2. Boot with no virtual CFexpress card inserted
+./start_lab.sh --card-mode none
 
-# 3. Test a virtual card with the full Fenestra plugin suite (STARTUP-Z8.0 + five .wlm plugins)
-./start_lab.sh --main /path/to/your/v71r7-lut-preview/main.main \
-               --card-mode fenestra
+# 3. Seed a virtual exFAT card from any local host directory
+./start_lab.sh --main /path/to/z8-c311-main.bin \
+               --card-mode dir --card-dir /path/to/host-folder --card-subdir SEED
 
-# 4. Import a local directory of .cube LUTs into FENESTRA/LUTS/ on the virtual card
-./start_lab.sh --lut-dir /path/to/my-luts
-
-# 5. Reuse the same virtual card file (test cold-reboot persistence across runs)
+# 4. Reuse the same virtual card file across cold reboots
 ./start_lab.sh --card ./my-test-card.raw --reuse-card
 
-# 6. Specify a custom port (run multiple instances in parallel)
+# 5. Specify a custom port (run multiple instances in parallel)
 ./start_lab.sh --port 8790
 ```
 
@@ -107,7 +103,7 @@ python3 z8_ptp_client.py unix:/tmp/z8u-xxxxxx/usbip.sock get-latest ./out/
 | `M` | `MENU` button |
 | `P` | `PLAY` playback |
 | `I` | `i` menu |
-| `V` | `● REC` (Live Photo playback / video record) |
+| `V` | `● REC` (video record button) |
 | `H` | Toggle half-press shutter (press / release) |
 | `Space` | Shutter capture macro (Half → Full → Release + GPIO) |
 | `R` | Release shutter |
@@ -130,7 +126,7 @@ python3 tests/test_unified_11_qemu.py --qemu .build/build/qemu-system-aarch64
 ```
 
 #### Verified Test Receipts (2026-12-04)
-- **Tier 1 (Host C11 ASan + UBSan Unit Tests)**: `PASS` — ICM-426xx IMU 40-packet FIFO & timestamps, Z-mount lens frame protocol & `85mm → code=98` encoding, and Dynamic Bayer seqlock with zero out-of-bounds memory accesses.
+- **Tier 1 (Host C11 ASan + UBSan Unit Tests)**: `PASS` — ICM-426xx IMU 40-packet FIFO & timestamps, Z-mount lens frame protocol & `85mm → code=98` encoding, Wave521C bitstream ring-wrap (`INT_WAVE5_BSBUF_FULL` + `W5_UPDATE_BS`), and Dynamic Bayer seqlock with zero out-of-bounds memory accesses.
 - **Tier 2 (QEMU `11.1.1` Live QTest + QMP Hardware Subsystem Regression, 7/7 PASS)**:
   - USB DWC3 (`0x17880000`) + Type-C Assist (`0x17a40000`) + USB/IP socket listener;
   - I2C ch3 `0x68` ICM-42688-P (`WHO_AM_I = 0x47`) + runtime `imu-mg` / `imu-dps`;
@@ -139,14 +135,14 @@ python3 tests/test_unified_11_qemu.py --qemu .build/build/qemu-system-aarch64
   - Eye-sensor GPIO44 + I2C `0x38` peer;
   - CFexpress cold-reset hotplug cycle;
   - QEMU 11 API-7 `libz8trace` plugin loading.
-- **Tier 3 (Real Nikon Z8 Firmware `v71r7-nofenestra/final/main.main` Full-System Boot + Dynamic Source Hot-Swap)**: `PASS` — Booted to Live View (`1024×682`) in `25.05s`; zero-restart runtime hot-swap to `night_hdf` (`651,206` changed rear-LCD pixels measured) and `colorchecker` (`534,279` changed pixels); real firmware completed 7 eye-sensor I2C `0x38` config writes with `z8_unk = 0`, `z9_unk = 0`, `panics = 0`.
+- **Tier 3 (Real Nikon Z8 Firmware Full-System Boot + Dynamic Source Hot-Swap)**: `PASS` — Booted to Live View (`1024×682`) in `25.05s`; zero-restart runtime hot-swap to `night_hdf` (`651,206` changed rear-LCD pixels measured) and `colorchecker` (`534,279` changed pixels); real firmware completed 7 eye-sensor I2C `0x38` config writes with `z8_unk = 0`, `z9_unk = 0`, `panics = 0`.
 - **Real Browser End-to-End UI Acceptance (`http://127.0.0.1:8789/`)**: `PASS` — `0` JS console errors, `0` failed HTTP 4xx/5xx requests; measured zero-stop Live View streaming at `15.6–16.4 fps`, web-button hot-switching between `colorchecker` / `night_hdf` (`SHM hot-reloads = 2`), lens zoom `85 mm (code=98)`, IMU `1000:0:0`, USB-C `VBUS=1`, and real camera UI menus working end-to-end.
 
 ---
 
 ## Emulation Coverage vs. Physical Camera Boundaries
 
-- **Covered end-to-end in local QEMU `11.1.1`**: Menu & CJK font/layout rendering, button and dial interactions, real-time 3D LUT and Film Simulation/HDF Live View rendering (with **arbitrary real photos or color charts streamed straight into the sensor**), Safe Bypass (no-card / `SAFE.FLAG`), dual-card persistence and cold-reboot recovery, standby/wake (`ev=7/8/15`), CFexpress hotplug, 48 kHz stereo WAV audio export, Wave5 HEVC/AVC encode/decode (16-aligned fix), HE/HE\* compressed streams, eye-sensor EVF/LCD GPIO44 + I2C switching, 6-axis body IMU attitude/shake injection, virtual Z-mount lens focal length & attach/detach, USB-C DWC3/USB/IP PTP debugging, `libz8trace` dynamic tracing, and zero-anomaly audits for `Z8_UNKNOWN` / `PANIC` / `err_hist`.
+- **Covered end-to-end in local QEMU `11.1.1`**: Menu & CJK font/layout rendering, button and dial interactions, real-time ISP Live View rendering (with **arbitrary real photos or color charts streamed straight into the sensor**), virtual exFAT card workflows (no-card, blank-card, host-directory seeding, cold-reboot persistence), standby/wake (`ev=7/8/15`), CFexpress hotplug, 48 kHz stereo WAV audio export, Wave521C HEVC/AVC encode/decode (ring-wrap + 16-aligned fix), HE/HE\* compressed streams, eye-sensor EVF/LCD GPIO44 + I2C switching, 6-axis body IMU attitude/shake injection, virtual Z-mount lens focal length & attach/detach, USB-C DWC3/USB/IP PTP debugging, `libz8trace` dynamic tracing, and zero-anomaly audits for `Z8_UNKNOWN` / `PANIC` / `err_hist`.
 - **Still requires final sign-off on a physical camera**: Physical sensor high-speed burst DDR bandwidth and noise characteristics, cycle-accurate EXPEED 7 hardware coprocessor timing and thermal/power behavior, physical IBIS/lens motor response, real Wi-Fi/BLE RF radio, and optical viewing quality on the physical `1280×960` EVF panel.
 
 ---

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Paused, identity-bound snapshots of actual D980 / native151 RAW RAM.
 
-QEMU 10.2.4 qapi/machine.json declares pmemsave(val:uint64, size:size,
+QEMU qapi/machine.json declares pmemsave(val:uint64, size:size,
 filename:str). Only that structured physical-memory read is used. Packed
 sources are preserved; normalized uint16 files have explicit conversion
 receipts and are never described as literal RAM dumps or replacement NEFs.

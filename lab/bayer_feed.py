@@ -92,7 +92,7 @@ def rgb_image_to_rggb_u16(
 
 
 def generate_scene_image(scene: str, width: int = 640, height: int = 428) -> Image.Image:
-    """Generate deterministic calibrated test scenes for LUT, FilmSim, HDF & AI verification."""
+    """Generate deterministic calibrated test scenes for ISP, metering, and live-view verification."""
     w = max(2, int(width) & ~1)
     h = max(2, int(height) & ~1)
     img = Image.new("RGB", (w, h), (28, 32, 38))

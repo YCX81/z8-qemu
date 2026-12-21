@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nikon Z8 实时交互测试台 · Pre-Flash Lab</title>
+  <title>Nikon Z8 硬件仿真交互控制台</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
     <div class="brand">
       <span class="nikon-badge">Z8</span>
       <div>
-        <h1>Nikon Z8 实时交互测试台</h1>
+        <h1>Nikon Z8 硬件仿真交互控制台</h1>
         <p id="fw-subtitle">加载中...</p>
       </div>
     </div>
@@ -61,7 +61,7 @@
             <button class="cam-btn" data-key="menu">MENU <kbd>M</kbd></button>
             <button class="cam-btn" data-key="playback">PLAY <kbd>P</kbd></button>
             <button class="cam-btn" data-key="j">i 菜单 <kbd>I</kbd></button>
-            <button class="cam-btn rec-btn" data-key="rec" title="回放页按 REC 播放实况照片">● REC <kbd>V</kbd></button>
+            <button class="cam-btn rec-btn" data-key="rec" title="视频录制按钮">● REC <kbd>V</kbd></button>
           </div>
           <div class="btn-grid-1">
             <button class="cam-btn" id="btn-half-toggle">半按快门 <kbd>H</kbd></button>
@@ -91,7 +91,7 @@
         </div>
 
         <div class="ctrl-group shutter-group">
-          <div class="group-title">快门与刷机前快捷测试</div>
+          <div class="group-title">快门与硬件快捷控制</div>
           <div class="shutter-row">
             <button id="btn-shutter" class="shutter-btn">
               <span>快门拍照</span>
@@ -141,20 +141,8 @@
           <div id="diag-general" class="kv-grid"></div>
         </div>
         <div class="card">
-          <h3>NoFenestra / 硬件门控</h3>
-          <div id="diag-nf" class="kv-grid"></div>
-        </div>
-        <div class="card">
-          <h3>V71.7 Layer 0 &amp; 3D LUT</h3>
-          <div id="diag-lut" class="kv-grid"></div>
-        </div>
-        <div class="card">
-          <h3>实况照片 (Live Photo)</h3>
-          <div id="diag-live" class="kv-grid"></div>
-        </div>
-        <div class="card">
-          <h3>实况回放 (Playback · REC)</h3>
-          <div id="diag-pb" class="kv-grid"></div>
+          <h3>虚拟音频输入 (48 kHz 立体声麦克风)</h3>
+          <div id="diag-mic" class="kv-grid"></div>
         </div>
       </div>
 
@@ -166,7 +154,7 @@
           <div class="chip-grid">
             <button class="chip bayer-chip active" data-bayer="default">原生彩条</button>
             <button class="chip bayer-chip" data-bayer="colorchecker">24色 ColorChecker</button>
-            <button class="chip bayer-chip" data-bayer="night_hdf">夜景光斑 HDF</button>
+            <button class="chip bayer-chip" data-bayer="night_hdf">夜景高光</button>
             <button class="chip bayer-chip" data-bayer="portrait">人像测试</button>
             <button class="chip bayer-chip" data-bayer="bird_sky">蓝天飞鸟</button>
             <button class="chip bayer-chip" data-bayer="gradient">色带渐变</button>
@@ -245,10 +233,8 @@
           <label class="field">
             <span>虚拟卡预设</span>
             <select id="sel-card-mode">
-              <option value="nofenestra">NoFenestra 卡（ZF_GRAIN + 示例 .cube）</option>
-              <option value="fenestra">Fenestra 完整插件卡（STARTUP + 5 .wlm）</option>
-              <option value="blank">空白卡（测试 NO_CARD Safe Bypass）</option>
-              <option value="safeflag">SAFE.FLAG 卡（测试物理安全旁路）</option>
+              <option value="blank">空白卡（默认 · 8 GiB exFAT）</option>
+              <option value="dir">宿主目录注卡（配合 --card-dir）</option>
               <option value="none">不挂载存储卡</option>
             </select>
           </label>
@@ -256,16 +242,6 @@
             <button id="btn-reboot-keep" class="action-btn primary">冷重启（保留卡 · 测持久化）</button>
             <button id="btn-reboot-fresh" class="action-btn accent">全新启动（重建虚拟卡）</button>
           </div>
-        </div>
-
-        <div class="card">
-          <h3>导入自定义 .cube 3D LUT</h3>
-          <p class="small-note">上传后将写入 <code>FENESTRA/LUTS/Custom/</code>，点击上方“冷重启（保留卡）”即可在菜单里选择测试。</p>
-          <div class="upload-row">
-            <input id="inp-lut-file" type="file" accept=".cube">
-            <button id="btn-upload-lut" class="mini-btn">上传到卡</button>
-          </div>
-          <div id="upload-msg" class="small-note"></div>
         </div>
 
         <div class="card">

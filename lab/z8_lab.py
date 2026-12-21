@@ -37,7 +37,6 @@ from PIL import Image
 
 LAB_ROOT = Path(__file__).resolve().parent
 Z8_QEMU_ROOT = LAB_ROOT.parent
-NIKON_ROOT = Z8_QEMU_ROOT.parent
 Z8_TOOLS_DIR = Z8_QEMU_ROOT / "tools"
 
 sys.path.insert(0, str(LAB_ROOT))
@@ -103,17 +102,14 @@ PAGE_NAMES: dict[int, str] = {
     0x1F6: "g2 自定义控制",
     0x235: "g2 选择控制功能",
     0x297: "设定菜单 (Setup)",
-    0x551: "慢与快动作 (S&Q)",
     0x552: "照片回放",
     0x553: "照片回放",
-    0x56C: "视频 / 实况回放",
-    0x5D5: "Z8 扩展设置 (NoFenestra)",
-    0x5D6: "选择 3D LUT",
+    0x56C: "视频回放",
     0x5D8: "视频 i 菜单",
     1495: "取景 / Standby",
 }
 
-# Full v71r7 / nofenestra / playback / audio / CPU-RAM property set
+# Full unified Z8 hardware property set (playback / audio / CPU-RAM)
 FULL_EXTRA_PROPERTIES: list[str] = [
     "z8-secondary-resample-model=on",
     "z8-video-interface-model=on",
@@ -331,22 +327,7 @@ def detect_qemu_version(binary: Path) -> str:
     return _VER_CACHE[key]
 
 
-# Firmware diagnostic memory addresses (Z8 C3.11 + v71r7 / nofenestra)
-Z8_NF_QUIESCE_VA = 0xA1171B050
-Z8_NF_REGISTRY_VA = 0xA1171B080
-Z8_NF_CTRL_VA = 0xA1171B090
-Z8_NF_CTRL_MAGIC = 0x31464E5A
-Z8_NF_SLOTS_LIMIT = 0xA116D3400
-Z8_NF_SLOTS_PROXY = 0xA116D3410
-Z8_NF_PORTRAIT_VA = 0xA116D3480
-Z8_NF_SQ_STATE_VA = 0xA1171B800
-Z8_SQ_MAGIC = 0x3151535A
-
-V71R7_DRAM_ANCHOR_VA = 0xA11640000
-V71R7_ANCHOR_MAGIC = 0x56373137
-V71R7_LAYER0_MAGIC = 0x4C305637
-V71R7_LUT_MAGIC = 0x4C555437
-
+# Scanout shared-memory header formats (v1 legacy & v2 unified 11.1.1)
 SCANOUT_LIVE_MAGIC = 0x5A384642
 SCANOUT_LIVE_HDR_FMT_V1 = "<IIQIIIIQQqII"
 SCANOUT_LIVE_HDR_FMT_V2 = "<IIIIIIIIQQQQ"
@@ -370,7 +351,7 @@ def _build_virtual_mic_pcm(seconds: int = 5) -> list[str]:
         base = b * PCM_BLOCK_FRAMES
         for i in range(PCM_BLOCK_FRAMES):
             t = (base + i) / rate
-            # Gentle pulsing stereo harmonic chime so Live Photo MOV has unmistakable real audio
+            # Gentle pulsing stereo harmonic chime so virtual mic audio is easy to verify
             env = 0.35 + 0.25 * math.sin(two_pi * 1.0 * t)
             left = int(round(env * 12000.0 * math.sin(two_pi * 440.0 * t)))
             right = int(round(env * 12000.0 * math.sin(two_pi * 550.0 * t)))
@@ -562,46 +543,43 @@ def detect_default_paths() -> dict[str, Path | None]:
                 break
 
     main_candidates = [
+        *([Path(os.environ["Z8_QEMU_MAIN"])] if os.environ.get("Z8_QEMU_MAIN") else []),
         Z8_QEMU_ROOT / ".local/firmware/z8-c311-main.bin",
-        NIKON_ROOT / "build-tools/livediag/feat-onemov/v71r7-nofenestra/final/main.main",
-        NIKON_ROOT / "build-tools/livediag/feat-onemov/v71r7-lut-preview/final/main.main",
-        NIKON_ROOT / "_mac-migration/firmware/z8-c311-main.bin",
+        Z8_QEMU_ROOT / ".local/firmware/main.main",
     ]
     default_main = next((p for p in main_candidates if p.exists()), None)
 
     raw_candidates = [
+        *([Path(os.environ["Z8_QEMU_RAW"])] if os.environ.get("Z8_QEMU_RAW") else []),
         Z8_QEMU_ROOT / ".local/input.raw",
-        NIKON_ROOT / "_mac-migration/firmware/input.raw",
+        Z8_QEMU_ROOT / ".local/firmware/input.raw",
     ]
     default_raw = next((p for p in raw_candidates if p.exists()), None)
 
-    grain_candidates = [
-        Z8_QEMU_ROOT / ".local/ZF_GRAIN.BIN",
-        NIKON_ROOT / "build-tools/livediag/feat-onemov/v71r7-lut-preview/sd-card/FENESTRA/ZF_GRAIN.BIN",
-        NIKON_ROOT / "build-tools/livediag/feat-onemov/v71r7-lut-preview/final/delivery-fenestra-r17/ZF_GRAIN.BIN",
-    ]
-    default_grain = next((p for p in grain_candidates if p.exists()), None)
-
-    fenestra_dir_cand = NIKON_ROOT / "build-tools/livediag/feat-onemov/v71r7-lut-preview/final/delivery-fenestra-r17"
+    card_dir_env = os.environ.get("Z8_QEMU_CARD_DIR")
+    card_dir_cand = Path(card_dir_env) if card_dir_env else (Z8_QEMU_ROOT / ".local/card-seed")
     return {
         "qemu": qemu_bin,
         "main": default_main,
         "raw": default_raw,
-        "grain": default_grain,
-        "fenestra_dir": fenestra_dir_cand if fenestra_dir_cand.is_dir() else None,
+        "card_dir": card_dir_cand if card_dir_cand.is_dir() else None,
     }
 
 
 def list_known_firmwares() -> list[dict[str, Any]]:
-    candidates = [
-        ("本地 Z8 C3.11 Stock (.local)", Z8_QEMU_ROOT / ".local/firmware/z8-c311-main.bin"),
-        ("v71r7-nofenestra (最新无Fenestra)", NIKON_ROOT / "build-tools/livediag/feat-onemov/v71r7-nofenestra/final/main.main"),
-        ("v71.7-r17 (带Fenestra插件生态)", NIKON_ROOT / "build-tools/livediag/feat-onemov/v71r7-lut-preview/final/main.main"),
-        ("原厂 Z8 C3.11 Stock", NIKON_ROOT / "_mac-migration/firmware/z8-c311-main.bin"),
+    fw_dir = Z8_QEMU_ROOT / ".local/firmware"
+    candidates: list[tuple[str, Path]] = [
+        ("Local Z8 C 3.11 Stock (.local/firmware/z8-c311-main.bin)", fw_dir / "z8-c311-main.bin"),
     ]
+    if fw_dir.is_dir():
+        for p in sorted(fw_dir.glob("*.main")) + sorted(fw_dir.glob("*.bin")):
+            if p.name != "z8-c311-main.bin":
+                candidates.append((f"Local image ({p.name})", p))
     out = []
+    seen = set()
     for label, p in candidates:
-        if p.exists():
+        if p.exists() and str(p) not in seen:
+            seen.add(str(p))
             st = p.stat()
             out.append({
                 "label": label,
@@ -687,17 +665,12 @@ class Z8LabGuest(Transport):
         self.intercept_irq = False
         self.cancel_event = None
         self.supported_props = get_supported_machine_props(binary)
-        self.is_qemu_11 = (
-            "usb-dwc3-model" in self.supported_props
-            or "zr-sd-empty-fixture" in self.supported_props
-        )
+        self.is_qemu_11 = "usb-dwc3-model" in self.supported_props
 
         base_props = json.loads((Z8_QEMU_ROOT / "profiles/z8-model-properties.json").read_text())["properties"]
         props_map: dict[str, str] = {}
         for item in base_props:
             k, v = item.split("=", 1)
-            if k == "z8-sd-empty-fixture" and k not in self.supported_props and "zr-sd-empty-fixture" in self.supported_props:
-                k = "zr-sd-empty-fixture"
             if k in self.supported_props:
                 props_map[k] = v
 
@@ -984,7 +957,7 @@ def read_menu_state(g: Z8LabGuest) -> dict[str, Any]:
 
 
 def read_firmware_diagnostics(g: Z8LabGuest) -> dict[str, Any]:
-    """Read non-intrusive RAM diagnostics (safe on both stock and v71r7/nofenestra)."""
+    """Read non-intrusive stock Z8 C 3.11 RAM diagnostics."""
     diag: dict[str, Any] = {}
     try:
         diag["build_id"] = hex(rd_int(g, 0x401FE060, 4))
@@ -1004,199 +977,6 @@ def read_firmware_diagnostics(g: Z8LabGuest) -> dict[str, Any]:
         diag["err_nz"] = False
 
     diag["menu"] = read_menu_state(g)
-
-    # Zero-Fenestra control state (only populated if magic matches)
-    try:
-        cb = g.read_bytes(Z8_NF_CTRL_VA, 112)
-        vals = struct.unpack_from("<20IQQI", cb, 0)
-        if vals[0] == Z8_NF_CTRL_MAGIC:
-            diag["nofenestra"] = {
-                "boot_phase": vals[1],
-                "safe_bypass": vals[2],
-                "bypass_reason": vals[3],
-                "enabled_mask": hex(vals[4]),
-                "c64_limit": rd_int(g, Z8_NF_SLOTS_LIMIT, 4),
-                "portrait_gate": rd_int(g, Z8_NF_PORTRAIT_VA, 4),
-                "standby_quiesce": rd_int(g, Z8_NF_QUIESCE_VA, 4),
-                "cfg_saves_ok": vals[14],
-                "cfg_saves_err": vals[15],
-            }
-    except Exception:
-        pass
-
-    # V71R7 anchor & Layer 0 LUT state
-    try:
-        anc_b = g.read_bytes(V71R7_DRAM_ANCHOR_VA, 64)
-        magic, flags, lut_ptr, l0_ptr, _, _, gen = struct.unpack_from("<IIQQQII", anc_b, 0)
-        if magic == V71R7_ANCHOR_MAGIC:
-            v7: dict[str, Any] = {
-                "flags": hex(flags),
-                "lut_active": bool(flags & 4),
-                "pool_suspended": bool(flags & 2),
-                "gen": gen,
-            }
-            if valid_ram(l0_ptr, 200):
-                l0_b = g.read_bytes(l0_ptr, 200)
-                lm = struct.unpack_from("<I", l0_b, 0)[0]
-                if lm == V71R7_LAYER0_MAGIC:
-                    v7["layer0_bytes"] = struct.unpack_from("<I", l0_b, 172)[0]
-                    v7["layer0_grades"] = struct.unpack_from("<I", l0_b, 80)[0]
-                    v7["layer0_disp_sub"] = struct.unpack_from("<I", l0_b, 28)[0]
-            if valid_ram(lut_ptr, 32):
-                lc_b = g.read_bytes(lut_ptr, 32)
-                lcm, _, active, lgen = struct.unpack_from("<IIII", lc_b, 0)
-                if lcm == V71R7_LUT_MAGIC:
-                    v7["lut_core_active"] = active
-                    v7["lut_core_gen"] = lgen
-            diag["v71r7"] = v7
-    except Exception:
-        pass
-
-    # Live Photo + Playback runtime via Zero-Fenestra FxRegistry (0xA1171B080)
-    try:
-        fxreg = rd_int(g, Z8_NF_REGISTRY_VA, 8)
-        if valid_ram(fxreg, 64) and rd_int(g, fxreg, 4) == 0x47525846:
-            ui = rd_int(g, fxreg + 8, 8)
-            if valid_ram(ui, 0x9630) and rd_int(g, ui, 4) == 0x4C50554B:
-                disp_st = rd_int(g, ui + 40, 4)
-                icon_att = rd_int(g, ui + 12296, 4)
-                icon_err = rd_int(g, ui + 12312, 4)
-                icon_pres = rd_int(g, ui + 0x4818, 4)
-                icon_fail = rd_int(g, ui + 0x4820, 4)
-                rt = rd_int(g, ui + 8, 8)
-                if valid_ram(rt, 23904) and rd_int(g, rt, 4) == 0x4C415231:
-                    req = rd_int(g, rt + 1728, 4) & 1
-                    cap_phase = rd_int(g, rt + 1620, 4)
-                    audio_act = rd_int(g, rt + 18088, 4)
-                    audio_warm = rd_int(g, rt + 19236, 4)
-                    audio_err = rd_int(g, rt + 19220, 4)
-                    audio_trk = rd_int(g, rt + 19228, 4)
-                    enc = rd_int(g, rt + 12712, 4)
-                    s_job = rd_int(g, rt + 12652, 4)
-                    s_err = rd_int(g, rt + 12864, 4)
-                    fp = rd_int(g, rt + 1760, 4)
-                    ign = rd_int(g, rt + 12800, 4)
-                    wr = rd_int(g, rt + 1768, 4)
-                    tx_cnt = rd_int(g, rt + 1952, 4)
-                    tx_err = rd_int(g, rt + 1956, 4)
-                    sb_pause = rd_int(g, rt + 21776, 4)
-                    prog = rd_int(g, rt + 21936, 4) & 0xF
-                    if disp_st == 0xFFFFFFFF:
-                        badge_label = "未附着"
-                    elif disp_st & 0x8:
-                        badge_label = "错误 (ERR)"
-                    elif disp_st & 0x4:
-                        badge_label = "录制中 (BUSY)"
-                    elif disp_st & 0x2:
-                        badge_label = "就绪 (◎ LIVE)"
-                    elif disp_st & 0x10:
-                        badge_label = "短片就绪 (WARM)"
-                    elif disp_st & 0x1:
-                        badge_label = f"预录中 ({(disp_st >> 8) & 0xF}/12)"
-                    else:
-                        badge_label = hex(disp_st)
-                    diag["live_photo"] = {
-                        "requested": req,
-                        "standby_pause": sb_pause,
-                        "display_status": disp_st,
-                        "display_status_hex": hex(disp_st),
-                        "badge_label": badge_label,
-                        "live_ready": bool(disp_st != 0xFFFFFFFF and (disp_st & 0x2)),
-                        "live_busy": bool(disp_st != 0xFFFFFFFF and (disp_st & 0x4)),
-                        "icon_attached": icon_att,
-                        "icon_presents": icon_pres,
-                        "icon_present_fail": icon_fail,
-                        "icon_error": icon_err,
-                        "capture_phase": cap_phase,
-                        "progress": prog,
-                        "audio_active": audio_act,
-                        "audio_warm": audio_warm,
-                        "audio_error": audio_err,
-                        "audio_tracks": audio_trk,
-                        "stream_encoded": enc,
-                        "stream_job": s_job,
-                        "stream_error": s_err,
-                        "full_presses": fp,
-                        "ignored_presses": ign,
-                        "writer_returns": wr,
-                        "tx_count": tx_cnt,
-                        "tx_err": tx_err,
-                    }
-            pb = rd_int(g, fxreg + 16, 8)
-            if valid_ram(pb, 9672) and rd_int(g, pb, 4) == 0x50425549:
-                np_raw = g.read_bytes(pb + 352, 32)
-                np_str = np_raw.split(b"\0", 1)[0].decode("ascii", "replace")
-                diag["playback"] = {
-                    "started": rd_int(g, pb + 40, 4),
-                    "error": rd_int(g, pb + 44, 4),
-                    "polls": rd_int(g, pb + 48, 4),
-                    "key": rd_int(g, pb + 8, 4),
-                    "shutdown": rd_int(g, pb + 16, 4),
-                    "key_epoch": rd_int(g, pb + 20, 4),
-                    "gate": hex(rd_int(g, pb + 32, 8)),
-                    "current_id": hex(rd_int(g, pb + 52, 4)),
-                    "cache_valid": rd_int(g, pb + 56, 4),
-                    "blocked_key_epoch": rd_int(g, pb + 60, 4),
-                    "lookup_count": rd_int(g, pb + 64, 4),
-                    "lookup_error": rd_int(g, pb + 68, 4),
-                    "key_presses": rd_int(g, pb + 88, 4),
-                    "native_path": np_str,
-                    "badge_attached": rd_int(g, pb + 2080, 4),
-                    "disp_callbacks": rd_int(g, pb + 2088, 4),
-                    "disp_error": rd_int(g, pb + 2096, 4),
-                    "render_request": rd_int(g, pb + 8196, 4),
-                    "ui_leaving": rd_int(g, pb + 8200, 4),
-                    "ui_polls": rd_int(g, pb + 8204, 4),
-                    "ui_presented": rd_int(g, pb + 8208, 4),
-                    "ui_detached": rd_int(g, pb + 8212, 4),
-                    "ui_render_error": rd_int(g, pb + 8216, 4),
-                    "consumed_rec": rd_int(g, pb + 8224, 4),
-                    "after_leave_requests": rd_int(g, pb + 8228, 4),
-                    "ui_state_calls": rd_int(g, pb + 8232, 4),
-                    "ui_state_detached": rd_int(g, pb + 8236, 4),
-                    "nb_stage": rd_int(g, pb + 9356, 4),
-                    "nb_starts": rd_int(g, pb + 9368, 4),
-                    "nb_returns": rd_int(g, pb + 9372, 4),
-                    "nb_redirects": rd_int(g, pb + 9376, 4),
-                    "nb_w": rd_int(g, pb + 9392, 4),
-                    "nb_h": rd_int(g, pb + 9396, 4),
-                    "nb_fail": rd_int(g, pb + 9404, 4),
-                }
-    except Exception:
-        pass
-
-    # Slow & Quick Motion (S&Q) runtime telemetry at Z8_NF_SQ_STATE_VA (208 B)
-    try:
-        sq_blob = g.read_bytes(Z8_NF_SQ_STATE_VA, 208)
-        sq_magic = int.from_bytes(sq_blob[0x00:0x04], "little")
-        if sq_magic == Z8_SQ_MAGIC:
-            def _u32(off: int) -> int:
-                return int.from_bytes(sq_blob[off : off + 4], "little")
-            diag["sq"] = {
-                "mode": _u32(0x04),
-                "mute_on": _u32(0x08),
-                "hotkey": _u32(0x0C),
-                "active_mode": _u32(0x10),
-                "active_stride": _u32(0x14),
-                "sessions": _u32(0x20),
-                "hotkey_cycles": _u32(0x3C),
-                "imenu_on": _u32(0x5C),
-                "dial_used": _u32(0x60),
-                "dial_steps": _u32(0x64),
-                "imenu_hits": _u32(0x68),
-                "master_on": _u32(0x90),
-                "g1_slot_mask": _u32(0x94),
-                "g2_btn_mask": [_u32(0x98), _u32(0x9C), _u32(0xA0), _u32(0xA4)],
-                "active_bank": _u32(0xA8),
-                "f6_on": _u32(0xAC),
-                "dial_ui_active": _u32(0xB0),
-                "f6_latch_active": _u32(0xB4),
-                "f6_latch_ticks": _u32(0xB8),
-                "held_btn_mask": _u32(0xBC),
-            }
-    except Exception:
-        pass
-
     return diag
 
 
@@ -1357,10 +1137,8 @@ class InteractiveController:
         self.profile = args.profile
         self.lang = args.lang
         self.icount_sleep = args.icount_sleep
-        self.grain_path = args.grain.resolve() if args.grain and args.grain.exists() else None
-        self.fenestra_dir = args.fenestra_dir.resolve() if args.fenestra_dir and args.fenestra_dir.is_dir() else None
-        self.lut_dir = args.lut_dir.resolve() if args.lut_dir and args.lut_dir.is_dir() else None
-        self.extra_card_files: dict[str, bytes] = {}
+        self.card_dir = args.card_dir.resolve() if args.card_dir and args.card_dir.is_dir() else None
+        self.card_subdir = args.card_subdir
 
         self.session_num = 0
         self.session_stop = threading.Event()
@@ -1416,60 +1194,26 @@ class InteractiveController:
         if self.card_mode == "none":
             return None
         if reuse and self.card_path.exists():
-            self.log_event("card", f"复用现有虚拟卡（冷重启持久化测试）: {self.card_path.name}")
-            if self.extra_card_files:
-                tree = dict(self.extra_card_files)
-                exfat_card.put_tree(self.card_path, "FENESTRA", tree)
+            self.log_event("card", f"复用现有虚拟卡（冷重启持久化）: {self.card_path.name}")
             return self.card_path
 
         self.log_event("card", f"创建 8 GiB 稀疏 exFAT 虚拟卡 (模式={self.card_mode})...")
         exfat_card.create_exfat_card(self.card_path)
 
         if self.card_mode == "blank":
-            self.log_event("card", "空白卡就绪（无 FENESTRA/ 目录，测试 Safe Bypass NO_CARD）")
+            self.log_event("card", "空白虚拟 exFAT 卡就绪")
             return self.card_path
 
-        tree: dict[str, Any] = {}
-        if self.card_mode == "safeflag":
-            tree["SAFE.FLAG"] = b"SAFE\n"
-            if self.grain_path and self.grain_path.exists():
-                tree["ZF_GRAIN.BIN"] = self.grain_path.read_bytes()
-            exfat_card.put_tree(self.card_path, "FENESTRA", tree)
-            self.log_event("card", "已写入 FENESTRA/SAFE.FLAG（测试 Safe Bypass SAFE_FLAG）")
-            return self.card_path
-
-        if self.card_mode == "fenestra" and self.fenestra_dir and self.fenestra_dir.is_dir():
-            tree.update(exfat_card.load_host_dir_tree(self.fenestra_dir))
-
-        if "ZF_GRAIN.BIN" not in tree and self.grain_path and self.grain_path.exists():
-            tree["ZF_GRAIN.BIN"] = self.grain_path.read_bytes()
-
-        # Always seed a built-in WarmFilm 3D LUT so LUT preview can be tested immediately
-        sample_cube = exfat_card.make_sample_cube("WarmFilm 3D Lab", 9)
-        tree.setdefault("WarmFilm.cube", sample_cube)
-        luts = tree.setdefault("LUTS", {})
-        if isinstance(luts, dict):
-            demo = luts.setdefault("Demo", {})
-            if isinstance(demo, dict):
-                demo.setdefault("WarmFilm.cube", sample_cube)
-            if self.lut_dir and self.lut_dir.is_dir():
-                for p in sorted(self.lut_dir.rglob("*.cube")):
-                    rel = p.relative_to(self.lut_dir)
-                    cur = luts
-                    for part in rel.parts[:-1]:
-                        cur = cur.setdefault(part, {})
-                    cur[rel.parts[-1]] = p.read_bytes()
-
-        for rel_name, data in self.extra_card_files.items():
-            parts = [x for x in rel_name.split("/") if x]
-            cur = tree
-            for part in parts[:-1]:
-                cur = cur.setdefault(part, {})
-            if parts:
-                cur[parts[-1]] = data
-
-        res = exfat_card.put_tree(self.card_path, "FENESTRA", tree)
-        self.log_event("card", f"虚拟卡已写入 {len(res['files'])} 个 FENESTRA 文件")
+        if self.card_mode == "dir" and self.card_dir and self.card_dir.is_dir():
+            tree = exfat_card.load_host_dir_tree(self.card_dir)
+            if tree:
+                subdir = self.card_subdir or self.card_dir.name
+                res = exfat_card.put_tree(self.card_path, subdir, tree)
+                self.log_event("card", f"虚拟卡已写入 {len(res['files'])} 个文件到 {subdir}/")
+            else:
+                self.log_event("card", f"目录为空，已挂载空白虚拟卡: {self.card_dir}")
+        else:
+            self.log_event("card", "未指定 --card-dir，已挂载空白虚拟 exFAT 卡")
         return self.card_path
 
     def start_session(self, *, reuse_card: bool = False) -> None:
@@ -2430,7 +2174,7 @@ def make_handler(ctrl: InteractiveController):
                             return
                         ctrl.main_path = cand
                     if body.get("card_mode"):
-                        if body["card_mode"] not in ("nofenestra", "fenestra", "blank", "safeflag", "none"):
+                        if body["card_mode"] not in ("blank", "dir", "none"):
                             self._send_json(400, {"error": "invalid card_mode"})
                             return
                         ctrl.card_mode = body["card_mode"]
@@ -2439,23 +2183,6 @@ def make_handler(ctrl: InteractiveController):
                     reuse = bool(body.get("reuse_card", False))
                     threading.Thread(target=ctrl.start_session, kwargs={"reuse_card": reuse}, daemon=True).start()
                     self._send_json(200, {"ok": True, "reuse_card": reuse})
-                    return
-
-                if route == "/api/card/upload-lut":
-                    # Upload a custom .cube LUT file into FENESTRA/LUTS/Custom/<name>
-                    qs = parse_qs(parsed.query)
-                    raw_name = unquote((qs.get("name") or ["Custom.cube"])[0])
-                    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(raw_name).name)
-                    if not safe_name.lower().endswith(".cube"):
-                        safe_name += ".cube"
-                    n = int(self.headers.get("Content-Length") or "0")
-                    if n <= 0 or n > 16 * 1024 * 1024:
-                        self._send_json(400, {"error": "invalid upload size"})
-                        return
-                    data = self.rfile.read(n)
-                    ctrl.extra_card_files[f"LUTS/Custom/{safe_name}"] = data
-                    ctrl.log_event("card", f"已暂存自定义 LUT: FENESTRA/LUTS/Custom/{safe_name} ({len(data)} B)，点击“冷重启”生效")
-                    self._send_json(200, {"ok": True, "path": f"FENESTRA/LUTS/Custom/{safe_name}", "bytes": len(data)})
                     return
 
                 if route == "/api/stop":
@@ -2475,21 +2202,29 @@ def make_handler(ctrl: InteractiveController):
 def main() -> None:
     defaults = detect_default_paths()
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--main", type=Path, default=defaults["main"], help="Path to Z8 MAIN firmware (stock or patched)")
+    ap.add_argument("--main", type=Path, default=defaults["main"], help="Path to Z8 C 3.11 MAIN firmware")
     ap.add_argument("--qemu", type=Path, default=defaults["qemu"], help="Path to qemu-system-aarch64")
     ap.add_argument("--raw", type=Path, default=defaults["raw"], help="Path to synthetic NZ9RAW1 input.raw")
     ap.add_argument("--output", type=Path, default=LAB_ROOT / "runs" / time.strftime("lab-%Y%m%d-%H%M%S"))
     ap.add_argument("--card", type=Path, help="Optional explicit virtual exFAT card .raw path")
     ap.add_argument(
         "--card-mode",
-        choices=("nofenestra", "fenestra", "blank", "safeflag", "none"),
-        default="nofenestra",
-        help="Virtual card seeding mode",
+        choices=("blank", "dir", "none"),
+        default="blank",
+        help="Virtual card mode: blank (empty exFAT card), dir (seed from --card-dir), or none (no card)",
     )
     ap.add_argument("--reuse-card", action="store_true", help="Reuse --card without reformatting")
-    ap.add_argument("--grain", type=Path, default=defaults["grain"], help="Path to ZF_GRAIN.BIN")
-    ap.add_argument("--fenestra-dir", type=Path, default=defaults["fenestra_dir"], help="Host dir for fenestra mode")
-    ap.add_argument("--lut-dir", type=Path, help="Optional host folder of .cube LUT files to seed into FENESTRA/LUTS/")
+    ap.add_argument(
+        "--card-dir",
+        type=Path,
+        default=defaults["card_dir"],
+        help="Optional host directory to seed onto the virtual exFAT card when --card-mode=dir",
+    )
+    ap.add_argument(
+        "--card-subdir",
+        default="",
+        help="Optional target top-level folder name on the virtual card for --card-dir (defaults to folder basename)",
+    )
     ap.add_argument("--profile", choices=("full", "minimal"), default="full")
     ap.add_argument("--lang", choices=tuple(LANG_VALUES.keys()), default="zh-CN")
     ap.add_argument("--no-icount-sleep", dest="icount_sleep", action="store_false", default=True, help="Disable icount sleep=on (may cause menu key stalls)")
@@ -2498,7 +2233,7 @@ def main() -> None:
     args = ap.parse_args()
 
     if not args.qemu or not args.qemu.is_file():
-        ap.error("QEMU binary not found; run build_qemu.py first.")
+        ap.error("QEMU binary not found; run python3 tools/build.py first.")
     if not args.main or not args.main.is_file():
         ap.error("Firmware MAIN file not found; pass --main /path/to/main.main")
     if not args.raw or not args.raw.is_file():

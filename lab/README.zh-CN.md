@@ -1,8 +1,8 @@
-# Nikon Z8 统一版交互测试台 (`z8-interactive-lab`)
+# Nikon Z8 统一版交互实验台 (`lab/`)
 
 [English](README.md) | **简体中文**
 
-面向 **Nikon Z8（C3.11 / `V71.7-r25` 无 Fenestra `C 4.10` / `V71.7-r17` / 任意自定义 `main.main`）** 的本地刷机前旗舰级全系统仿真与手工交互测试台，基于**统一版 QEMU `11.1.1`**（原生 Apple Silicon 构建，融合上游 `WonderLantern/z8-qemu`、`WonderLantern/z63-qemu` 精选 EXPEED 7 外设与本地 Z8 独占增强）。
+面向 **Nikon Z8（`C 3.11`）** 的本地全系统硬件仿真与浏览器交互控制台，基于**统一版 QEMU `11.1.1`**（融合上游 `WonderLantern/z8-qemu`、`WonderLantern/z63-qemu` 精选 EXPEED 7 外设与本地 Z8 硬件增强）。
 
 ---
 
@@ -10,10 +10,10 @@
 
 ### 第一步：统一 QEMU `11.1.1` 基座 + Z8 独占增强
 - **升级至上游 `WonderLantern/z8-qemu`（commit `d50b07d`，QEMU `11.1.1`）**：
-  - 完整 **Wave5 视频编解码**（`wave5-vpu-model` + `wave5-host-codec-diagnostic` + `wave5-host-decoder-diagnostic`，基于 Homebrew `ffmpeg 9.1` `libavcodec`）与本地 **16 对齐编码高度 / `YUVJ420P` 修复**（`wave5-coded-height-align`）；
+  - 完整 **Wave521C 视频编解码**（`wave5-vpu-model` + `wave5-host-codec-diagnostic` + `wave5-host-decoder-diagnostic`，基于 `libavcodec`），含本地 **16 对齐编码高度 / `YUVJ420P` 修复**（`wave5-coded-height-align`）与 **`INT_WAVE5_BSBUF_FULL` + `W5_UPDATE_BS` `R_BS0↔R_BS1` 码流环切**支持；
   - 原生 **HE / HE\* 压缩管线**（`engine152c-stream-receiver-model`、`engine152c-he-still-model`）与 **CPU-RAM 45MP JPEG 注入**（`engine15e2-cpu-ram-source-model`）；
   - **48 kHz 立体声机身音频输出**（`serial5-audio-output` → `wav` / `coreaudio`，支持网页一键下载 `audio-out.wav`）+ **TX16 窄 16-bit 铃声/音效模型**（`serial5-tx16-ring-model`、`serial5-tx16-sfx-model`）；
-  - 真实 **SDHCI 控制器**（`0x17820000`）、**3 核 DSP 启动与完整会话邮箱**（`dsp-boot-mailbox-model` + `dsp-session-init-model` + `dsp-motion-functional-model` + `dsp-correction-init-model`）；
+  - 真实 **SDHCI 控制器**（`0x17820000`，`z8-sd-empty-fixture`）、**3 核 DSP 启动与完整会话邮箱**（`dsp-boot-mailbox-model` + `dsp-session-init-model` + `dsp-motion-functional-model` + `dsp-correction-init-model`）；
   - **原生 STM32F4 EX MCU** + **`144×168` 肩屏 Top-LCD** 渲染（`toplcd-live`）+ QEMU 11 API-7 **`libz8trace.dylib`** 动态插桩插件；
   - 保留全部本地 Z8 独占增强：零停顿 **`scanout-live` v2**（`<IIIIIIIIQQQQ` 64 字节 seqlock 共享内存，含 LCD + Top-LCD + 眼控状态标志）、**眼控传感器**（GPIO44 `0x0d15100c` bit13 + GIC INTID 68 + I2C ch3 `0x38`，默认远离=背屏 LCD，支持实时切换 EVF）、**CFexpress 冷复位热插拔**（`cfexpress-card` / `cfexpress-card-present`）、`icount_set_warp_inhibit` 与 `nikon-z8-bringup` 机器别名（继承 `nikon-z8-full-lab` 全部能力）。
 
@@ -26,8 +26,8 @@
 
 ### 第三步：动态真实 Bayer 传感器图源
 - **动态 Bayer 共享内存热注入（`bayer-live` / `bayer-live-file`）**：
-  - 彻底打破静态彩条限制！通过 `NZ8B` 64 字节 seqlock 共享内存实时喂入任意 12/14-bit 线性 RGGB 传感器画面，自动失效 `raw_pipeline_cache[0..2]` 并在不重启 QEMU 的情况下于 1 秒内刷新真实 Z8 实时取景画面（适合测 3D LUT、胶片模拟、HDF 高光晕影、自动测光与人像/鸟类画面）。
-  - 配套 [`bayer_feed.py`](bayer_feed.py) 支持 5 种内置测试场景（`colorchecker` 24 色卡、`night_hdf` 夜景散景光斑、`portrait` 人像、`bird_sky` 蓝天飞鸟、`gradient` 色带渐变）以及**直接上传任意 PNG / JPG / WebP 照片实时转换为 12-bit RGGB 灌入传感器**。
+  - 彻底打破静态彩条限制！通过 `NZ8B` 64 字节 seqlock 共享内存实时喂入任意 12/14-bit 线性 RGGB 传感器画面，自动失效 `raw_pipeline_cache[0..2]` 并在不重启 QEMU 的情况下于 1 秒内刷新真实 Z8 实时取景画面（适合测试 ISP 色彩管线、高光响应、自动测光与真实场景画面）。
+  - 配套 [`bayer_feed.py`](bayer_feed.py) 支持 5 种内置测试场景（`colorchecker` 24 色卡、`night_hdf` 夜景散景高光、`portrait` 人像、`bird_sky` 蓝天飞鸟、`gradient` 色带渐变）以及**直接上传任意 PNG / JPG / WebP 照片实时转换为 12-bit RGGB 灌入传感器**。
 
 ---
 
@@ -41,36 +41,32 @@ cd lab
 浏览器访问 **`http://127.0.0.1:8788/`**（默认自动加载统一版 QEMU `11.1.1`、中文界面，并自动拉起 `bayer.shm`、`usbip.sock` 与 48 kHz WAV 音频录制）。
 
 右侧控制台提供 **4 个标签页**：
-1. **实时诊断**：固件 Build ID、当前菜单页、NoFenestra 硬件门控、V71.7 Layer 0 / 3D LUT、实况照片与回放状态。
-2. **外设 & 图源（新增）**：
-   - **动态传感器图源**：一键热切换原生彩条 / 24 色 ColorChecker / 夜景光斑 HDF / 人像 / 蓝天飞鸟 / 色带渐变，或直接选择本地 PNG/JPG 图片直灌传感器。
+1. **实时诊断**：固件 Build ID、当前菜单页、虚拟 48 kHz 麦克风状态与硬件安全计数（`Z8_UNK`、`Z9_UNK`、`PANIC`、`ERR`）。
+2. **外设 & 图源**：
+   - **动态传感器图源**：一键热切换原生彩条 / 24 色 ColorChecker / 夜景高光 / 人像 / 蓝天飞鸟 / 色带渐变，或直接选择本地 PNG/JPG 图片直灌传感器。
    - **眼控 EVF & 虚拟 Z 镜头**：切换背屏 LCD ↔ 贴眼 EVF、装卸镜头、滑块或快捷按钮调整 `10–1000mm` 焦距。
    - **机身 6 轴 IMU**：一键切换水平静止 / 竖拍 90° / 俯拍 90° / 横向摇拍 / 手持微抖 (`sine`)。
    - **USB-C DWC3 / USBIP**：拔插 USB-C 数据线、查看 USB/IP PTP 连接命令与枚举状态。
-3. **固件与虚拟卡**：热切固件、切换卡预设（`nofenestra` / `fenestra` / `blank` / `safeflag` / `none`）、导入 `.cube` LUT、浏览/下载虚拟卡内文件。
+3. **固件与虚拟卡**：热切 `.local/firmware/`（或 `--main`）下的本地 `MAIN` 镜像，切换虚拟 exFAT 卡模式（`blank` / 配合 `--card-dir` 的 `dir` / `none`），浏览/下载虚拟卡内文件。
 4. **事件与日志**：实时操作事件流与 QEMU `stderr` 尾部日志。
 
 ### 常用启动参数
 
 ```bash
-# 1. 测试任意指定固件（原厂 C3.11 或改版 main.main）
-./start_lab.sh --main /path/to/your/main.main
+# 1. 使用空白 8 GiB 虚拟 exFAT 卡启动本地 Z8 C 3.11 MAIN 镜像
+./start_lab.sh --main /path/to/z8-c311-main.bin
 
-# 2. 测试空白卡 Safe Bypass (NO_CARD) 或 SAFE.FLAG 旁路
-./start_lab.sh --card-mode blank
-./start_lab.sh --card-mode safeflag
+# 2. 不挂载虚拟 CFexpress 存储卡启动
+./start_lab.sh --card-mode none
 
-# 3. 测试带完整 Fenestra 插件的虚拟卡（STARTUP-Z8.0 + 5 个 .wlm）
-./start_lab.sh --main /path/to/your/v71r7-lut-preview/main.main \
-               --card-mode fenestra
+# 3. 从本地任意宿主目录向虚拟 exFAT 卡注入测试文件
+./start_lab.sh --main /path/to/z8-c311-main.bin \
+               --card-mode dir --card-dir /path/to/host-folder --card-subdir SEED
 
-# 4. 导入本地整个目录的 .cube LUT 到虚拟卡 FENESTRA/LUTS/
-./start_lab.sh --lut-dir /path/to/my-luts
-
-# 5. 复用同一张虚拟卡文件（跨进程测试冷重启持久化）
+# 4. 复用同一张虚拟卡文件（跨冷重启测试持久化）
 ./start_lab.sh --card ./my-test-card.raw --reuse-card
 
-# 6. 指定端口（多实例并行测试）
+# 5. 指定端口（多实例并行测试）
 ./start_lab.sh --port 8790
 ```
 
@@ -107,7 +103,7 @@ python3 z8_ptp_client.py unix:/tmp/z8u-xxxxxx/usbip.sock get-latest ./out/
 | `M` | `MENU` 菜单 |
 | `P` | `PLAY` 回放 |
 | `I` | `i` 菜单 |
-| `V` | `● REC`（回放实况照片 / 录像） |
+| `V` | `● REC`（视频录制按键） |
 | `H` | 切换半按快门（按下 / 释放） |
 | `Space` | 快门拍照宏（Half → Full → Release + GPIO） |
 | `R` | 释放快门 |
@@ -130,7 +126,7 @@ python3 tests/test_unified_11_qemu.py --qemu .build/build/qemu-system-aarch64
 ```
 
 #### 已验证通过的测试回执（2026-12-04）
-- **Tier 1（Host C11 ASan + UBSan 单元测试）**：`PASS` — ICM-426xx IMU 40 包 FIFO 与时间戳、Z 卡口镜头帧协议与 `85mm → code=98` 编码、动态 Bayer seqlock 零内存越界。
+- **Tier 1（Host C11 ASan + UBSan 单元测试）**：`PASS` — ICM-426xx IMU 40 包 FIFO 与时间戳、Z 卡口镜头帧协议与 `85mm → code=98` 编码、Wave521C 码流环切（`INT_WAVE5_BSBUF_FULL` + `W5_UPDATE_BS`）与动态 Bayer seqlock 零内存越界。
 - **Tier 2（QEMU `11.1.1` 实时 QTest + QMP 硬件子系统回归，7/7 PASS）**：
   - USB DWC3 (`0x17880000`) + Type-C Assist (`0x17a40000`) + USB/IP Socket 监听；
   - I2C ch3 `0x68` ICM-42688-P (`WHO_AM_I = 0x47`) + 运行期 `imu-mg` / `imu-dps`；
@@ -139,14 +135,14 @@ python3 tests/test_unified_11_qemu.py --qemu .build/build/qemu-system-aarch64
   - 眼控 GPIO44 + I2C `0x38` 对端；
   - CFexpress 冷复位热插拔周期；
   - QEMU 11 API-7 `libz8trace` 插件加载。
-- **Tier 3（真实 Nikon Z8 固件 `v71r7-nofenestra/final/main.main` 全系统启动 + 动态图源热切换）**：`PASS` — `25.05s` 完成引导出图（`1024×682`），运行期零重启热切换 `night_hdf`（实测背屏变化 `651,206` 像素）与 `colorchecker`（变化 `534,279` 像素），真实固件完成 7 次眼控 I2C `0x38` 写配置，`z8_unk = 0`、`z9_unk = 0`、`panics = 0`。
+- **Tier 3（真实 Nikon Z8 固件全系统启动 + 动态图源热切换）**：`PASS` — `25.05s` 完成引导出图（`1024×682`），运行期零重启热切换 `night_hdf`（实测背屏变化 `651,206` 像素）与 `colorchecker`（变化 `534,279` 像素），真实固件完成 7 次眼控 I2C `0x38` 写配置，`z8_unk = 0`、`z9_unk = 0`、`panics = 0`。
 - **真实浏览器全链路 UI 验收（`http://127.0.0.1:8789/`）**：`PASS` — `0` JS 控制台报错、`0` HTTP 4xx/5xx 失败请求；实测 LiveView `15.6–16.4 fps` 零停顿推流、网页按钮热切 `colorchecker` / `night_hdf`（`SHM 热重载 = 2`）、镜头变焦 `85 mm (code=98)`、IMU `1000:0:0`、USB-C `VBUS=1` 与实机中文菜单全通。
 
 ---
 
 ## 仿真能力与实体真机边界
 
-- **已在本地 QEMU `11.1.1` 闭环覆盖的**：菜单与中文字体/布局、按键与拨轮交互、3D LUT 与胶片模拟/HDF 实时取景着色（支持**任意真实照片或色卡直灌传感器**）、Safe Bypass（无卡 / `SAFE.FLAG`）、双卡持久化与冷重启恢复、息屏/唤醒（`ev=7/8/15`）、CFexpress 热插拔、48 kHz 立体声 WAV 音频导出、Wave5 HEVC/AVC 编解码（16 对齐修复）、HE/HE\* 压缩流、眼控 EVF/LCD GPIO44 + I2C 切换、机身 6 轴 IMU 姿态/抖动注入、虚拟 Z 镜头焦距与装卸、USB-C DWC3/USBIP PTP 联调、`libz8trace` 动态追踪，以及 `Z8_UNKNOWN` / `PANIC` / `err_hist` 零异常审计。
+- **已在本地 QEMU `11.1.1` 闭环覆盖的**：菜单与中文字体/布局、按键与拨轮交互、实时 ISP 取景渲染（支持**任意真实照片或色卡直灌传感器**）、虚拟 exFAT 卡流程（无卡、空白卡、目录注卡、跨冷重启持久化）、息屏/唤醒（`ev=7/8/15`）、CFexpress 热插拔、48 kHz 立体声 WAV 音频导出、Wave521C HEVC/AVC 编解码（码流环切 + 16 对齐修复）、HE/HE\* 压缩流、眼控 EVF/LCD GPIO44 + I2C 切换、机身 6 轴 IMU 姿态/抖动注入、虚拟 Z 镜头焦距与装卸、USB-C DWC3/USBIP PTP 联调、`libz8trace` 动态追踪，以及 `Z8_UNKNOWN` / `PANIC` / `err_hist` 零异常审计。
 - **仍需实体真机最后复核的**：物理传感器高速连拍极限 DDR 带宽与噪声特性、真实 EXPEED 7 硬件协处理器逐周期耗时与热功耗、物理光学防抖/马达响应、实体 Wi-Fi/BLE 无线射频以及物理 `1280×960` EVF 面板光学显示观感。
 
 ---

@@ -523,7 +523,10 @@ class CapturePeer(Peer):
         seen = set()
         cpu_registers = []
         if clock_state is None and hasattr(self.g.qmp, 'command'):
-            clock_state = state(self.g, 'runtime-clock-state')
+            try:
+                clock_state = state(self.g, 'runtime-clock-state')
+            except TypeError:
+                clock_state = None
         cpus_meta = clock_state.get('cpus') if isinstance(clock_state, dict) else None
         cpu_pcs = {c['index']: c['pc'] for c in cpus_meta} if (
             isinstance(cpus_meta, list) and len(cpus_meta) == 4 and all('index' in c and 'pc' in c for c in cpus_meta)

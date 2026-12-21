@@ -513,30 +513,6 @@ def extract_file(card_path: Path, rel_path: str) -> bytes:
     raise FileNotFoundError(f"File not found on virtual card: {rel_path}")
 
 
-def make_sample_cube(title: str = "WarmFilm 3D Lab", grid: int = 9) -> bytes:
-    def clamp01(x: float) -> float:
-        return 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
-
-    lines = [
-        f'TITLE "{title}"',
-        f"LUT_3D_SIZE {grid}",
-        "DOMAIN_MIN 0.0 0.0 0.0",
-        "DOMAIN_MAX 1.0 1.0 1.0",
-    ]
-    denom = float(grid - 1)
-    for bi in range(grid):
-        b = bi / denom
-        for gi in range(grid):
-            g = gi / denom
-            for ri in range(grid):
-                r = ri / denom
-                ro = clamp01(r * 1.12 + g * 0.10 + 0.06)
-                go = clamp01(g * 0.96 + r * 0.05 + 0.02)
-                bo = clamp01(b * 0.72 - r * 0.06)
-                lines.append(f"{ro:.6f} {go:.6f} {bo:.6f}")
-    return ("\n".join(lines) + "\n").encode("ascii")
-
-
 def load_host_dir_tree(host_dir: Path) -> dict[str, Any]:
     tree: dict[str, Any] = {}
     for entry in sorted(host_dir.iterdir()):
@@ -556,14 +532,14 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as td:
         card = Path(td) / "test.raw"
         info = create_exfat_card(card, size_bytes=64 * 1024 * 1024)
-        put_tree(card, "FENESTRA", {
-            "WarmFilm.cube": make_sample_cube(),
-            "LUTS": {"Film": {"Warm.cube": make_sample_cube("Warm")}},
+        put_tree(card, "SEED", {
+            "hello.txt": b"z8-qemu exfat seed test\n",
+            "SUB": {"note.txt": b"nested file\n"},
         })
         cat = catalog(card)
         print("Created & seeded OK:", info, "files:", len(cat))
         for row in cat:
             print(" ", row["path"], row["size"])
-        data = extract_file(card, "FENESTRA/WarmFilm.cube")
-        assert b"LUT_3D_SIZE 9" in data
+        data = extract_file(card, "SEED/hello.txt")
+        assert data == b"z8-qemu exfat seed test\n"
         print("Extract verified:", len(data), "bytes")

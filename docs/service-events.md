@@ -8,7 +8,7 @@ single-thread TCG and `-icount shift=0,sleep=on`.
 
 ## Why the model exists
 
-Upstream QEMU 10.2.4 treats AArch64 WFE as a yield in single-thread TCG and
+Upstream QEMU treats AArch64 WFE as a yield in single-thread TCG and
 as a hint in parallel TCG. The service core repeatedly checks a mailbox
 around WFE. With instruction counting, this busy loop can prevent idle
 clock advancement and severely delay useful work. With the earlier parallel

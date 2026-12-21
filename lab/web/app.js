@@ -230,27 +230,6 @@ $("lcd-stream").addEventListener("error", () => {
 $("btn-reboot-keep").addEventListener("click", () => doReboot(true));
 $("btn-reboot-fresh").addEventListener("click", () => doReboot(false));
 
-// Upload custom .cube LUT
-$("btn-upload-lut").addEventListener("click", async () => {
-  const inp = $("inp-lut-file");
-  if (!inp.files || !inp.files.length) {
-    $("upload-msg").textContent = "请先选择一个 .cube 文件";
-    return;
-  }
-  const file = inp.files[0];
-  const buf = await file.arrayBuffer();
-  const res = await fetch("/api/card/upload-lut?name=" + encodeURIComponent(file.name), {
-    method: "POST",
-    body: buf,
-  });
-  const data = await res.json();
-  if (res.ok) {
-    $("upload-msg").textContent = `已暂存 ${data.path} (${data.bytes} B)，点击“冷重启（保留卡）”即可生效。`;
-  } else {
-    $("upload-msg").textContent = "上传失败: " + (data.error || res.status);
-  }
-});
-
 // Virtual Card File Browser
 function fmtSize(n) {
   if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(2) + " MB";
@@ -359,109 +338,20 @@ async function pollStatus() {
       ["墙钟耗时", `${(s.wall_s || 0).toFixed(0)}s`],
     ]);
 
-    const nf = diag.nofenestra;
-    renderKV(
-      "diag-nf",
-      nf
-        ? [
-            ["boot_phase", nf.boot_phase, nf.boot_phase === 2 ? "on" : "warn"],
-            ["safe_bypass", `${nf.safe_bypass} (r=${nf.bypass_reason})`, nf.safe_bypass ? "warn" : "on"],
-            ["enabled_mask", nf.enabled_mask, "on"],
-            ["C64 槽位上限", nf.c64_limit, nf.c64_limit === 64 ? "on" : ""],
-            ["竖屏录像门控", nf.portrait_gate ? "ON" : "OFF", nf.portrait_gate ? "on" : ""],
-            ["息屏 quiesce", nf.standby_quiesce, nf.standby_quiesce ? "warn" : "on"],
-            ["CFG 保存", `ok=${nf.cfg_saves_ok} err=${nf.cfg_saves_err}`, nf.cfg_saves_err ? "bad" : "on"],
-          ]
-        : []
-    );
-
-    const v7 = diag.v71r7;
-    renderKV(
-      "diag-lut",
-      v7
-        ? [
-            ["LUT 生效", v7.lut_active ? "ACTIVE" : "OFF", v7.lut_active ? "on" : ""],
-            ["视频池挂起", v7.pool_suspended ? "SUSPENDED" : "NO", v7.pool_suspended ? "warn" : ""],
-            ["Layer0 显存", v7.layer0_bytes ? fmtSize(v7.layer0_bytes) : "0 B"],
-            ["Layer0 调色帧", v7.layer0_grades || 0, (v7.layer0_grades || 0) > 0 ? "on" : ""],
-            ["显示替换帧", v7.layer0_disp_sub || 0],
-            ["Anchor Gen", v7.gen || 0],
-          ]
-        : []
-    );
-
-    const lp = diag.live_photo;
     const mic = s.mic || {};
-    renderKV(
-      "diag-live",
-      lp
-        ? [
-            ["实况开关", lp.requested ? "ON" : "OFF", lp.requested ? "on" : ""],
-            [
-              "◎ LIVE 徽标",
-              lp.badge_label || lp.display_status_hex || "—",
-              lp.live_ready ? "on" : lp.live_busy ? "warn" : lp.display_status === 0xffffffff ? "" : "warn",
-            ],
-            [
-              "虚拟麦克风",
-              mic.enabled
-                ? mic.rx_enabled
-                  ? `RX 活跃 (${mic.blocks_sent || 0} 块)`
-                  : `就绪 (${mic.blocks_sent || 0} 块)`
-                : "关闭",
-              mic.rx_enabled ? "on" : "",
-            ],
-            [
-              "音频预热",
-              lp.audio_error
-                ? `ERR ${lp.audio_error}`
-                : lp.audio_active
-                  ? lp.audio_warm
-                    ? "预热中"
-                    : "已就绪 (48kHz)"
-                  : "待机",
-              lp.audio_error ? "bad" : lp.audio_active && !lp.audio_warm ? "on" : lp.audio_warm ? "warn" : "",
-            ],
-            ["HEVC 编码帧", lp.stream_encoded || 0, (lp.stream_encoded || 0) > 0 ? "on" : ""],
-            [
-              "实况成片",
-              `tx=${lp.tx_count || 0} err=${lp.tx_err || 0}`,
-              lp.tx_err ? "bad" : (lp.tx_count || 0) > 0 ? "on" : "",
-            ],
-            ["快门 / 写入", `press=${lp.full_presses || 0} wr=${lp.writer_returns || 0}`],
-            ["徽标渲染", `ok=${lp.icon_presents || 0} fail=${lp.icon_present_fail || 0}`, lp.icon_present_fail ? "warn" : (lp.icon_presents || 0) > 0 ? "on" : ""],
-            ["Standby Pause", lp.standby_pause, lp.standby_pause ? "warn" : "on"],
-          ]
-        : []
-    );
-
-    const pb = diag.playback;
-    const pbStageNames = { 0: "待机", 2: "原生播放中", 3: "返回照片页" };
-    renderKV(
-      "diag-pb",
-      pb
-        ? [
-            ["回放服务", pb.started ? "已启动" : "未启动", pb.started ? "on" : ""],
-            [
-              "当前实况配对",
-              pb.cache_valid ? `有效 (${pb.nb_w}×${pb.nb_h})` : pb.lookup_error ? `无配对 (e=${pb.lookup_error})` : "无",
-              pb.cache_valid ? "on" : "",
-            ],
-            ["当前路径", pb.native_path || "—"],
-            [
-              "回放 LIVE 徽标",
-              pb.badge_attached ? `已显示 (${pb.ui_presented || 0})` : `未附着 (${pb.ui_presented || 0})`,
-              pb.badge_attached ? "on" : pb.ui_render_error ? "bad" : "",
-            ],
-            [
-              "REC 播放",
-              `starts=${pb.nb_starts || 0} ret=${pb.nb_returns || 0}`,
-              (pb.nb_starts || 0) > 0 ? "on" : pb.nb_fail ? "bad" : "",
-            ],
-            ["播放器状态", pbStageNames[pb.nb_stage] || String(pb.nb_stage || 0), pb.nb_stage === 2 ? "on" : ""],
-          ]
-        : []
-    );
+    renderKV("diag-mic", [
+      [
+        "虚拟麦克风",
+        mic.enabled
+          ? mic.rx_enabled
+            ? `RX 活跃 (${mic.blocks_sent || 0} 块)`
+            : `就绪 (${mic.blocks_sent || 0} 块)`
+          : "关闭",
+        mic.rx_enabled ? "on" : "",
+      ],
+      ["发送块数", mic.blocks_sent || 0],
+      ["间隙计数", mic.gaps || 0, mic.gaps ? "warn" : "on"],
+    ]);
 
     // Unified QEMU 11.1.1 EXPEED 7 Subsystems telemetry
     const sub = s.subsystems || {};

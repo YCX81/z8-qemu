@@ -110,23 +110,47 @@ FILES.update({'docs/z8-photo-audit.md','profiles/z8-lossless14-properties.json',
 FILES.update({'docs/z8-experiment-assumptions.md', 'docs/verification/raw-research-log-20261013.md', 'docs/z8-model-split-plan.md', 'docs/z8-public-review-20261013.md'})
 FILES.update({'docs/publication-checkpoint-20261015.md'})
 FILES.add('docs/publication-progress-20261015.md')
-# Explicit source snapshot inventory for the November development checkpoint.
-FILES.update({'experiments/20261111/wave5/source/nikon-z9-pixels.h', 'experiments/20261111/wave5/source/nikon-z8-hsfc153c.h', 'experiments/20261111/wave5/source/nikon-buffer-ownership.h', 'experiments/20261111/wave5/source/nikon-z8-bank0-d980.h', 'experiments/20261111/card-hotplug/run_pull.py', 'experiments/20261111/wave5/source/nikon-z8-hlg-thumbnail.h', 'experiments/20261111/wave5/merged-prepared.patch', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-codec.h', 'experiments/20261111/exmcu/native_run.py', 'experiments/20261111/wave5/source/nikon-z9-pcie.h', 'experiments/20261111/wave5/source/nikon-z8-video-ring.h', 'experiments/20261111/wave5/source/nvme-completion-trace.patch', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-backend.h', 'experiments/20261111/card-hotplug/evlog.c', 'experiments/20261111/wave5/wave5.patch', 'experiments/20261111/wave5/source/nikon-bayer-packet.h', 'experiments/20261111/wave5/source/nikon-z8-input-pair.h', 'experiments/20261111/wave5/source/arm-service-events.patch', 'experiments/20261111/wave5/source/nikon-z8-hlg-pipeline-profile.h', 'experiments/20261111/wave5/source/nikon-z8-1534-reference-qemu.h', 'experiments/20261111/exmcu/host-wake.patch', 'experiments/20261111/wave5/source/nikon-z8-hlg-c1-rearm.h', 'experiments/20261111/wave5/source/nikon-z9-lab.c', 'experiments/20261111/card-hotplug/powercut.c', 'experiments/20261111/wave5/source/nikon-z8-cadence.h', 'experiments/20261111/wave5/source/nikon-z8-video-nr-empty-reset.h', 'experiments/20261111/wave5/source/nikon-z8-hevc-sps.h', 'experiments/20261111/wave5/source/nikon-z8-frame-period.h', 'experiments/20261111/wave5/source/nikon-z8-1534-reference.h', 'experiments/20261111/wave5/source/nikon-z8-lossless-u16.h', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-qemu.h', 'experiments/20261111/wave5/source/nikon-z8-secondary-stop.h', 'docs/progress-20261111.md', 'experiments/20261111/wave5/source/nikon-z9-thumbnail-nv16.h', 'experiments/20261111/wave5/wave5-prepared.patch', 'experiments/20261111/wave5/source/nikon-z8-wave5-headers.h', 'experiments/20261111/wave5/source/nikon-raw-pixels.h', 'experiments/20261111/wave5/source/nikon-z8-still-hevc.h', 'experiments/20261111/wave5/source/nikon-z9-d980.h', 'experiments/20261111/wave5/source/nikon-z8-yuv-dma.h', 'experiments/20261111/wave5/source/nikon-z8-jpeg.h', 'experiments/20261111/wave5/source/nikon-persistent-media.h', 'experiments/20261111/wave5/source/nikon-z8-heif-menu-stop.h', 'experiments/20261111/wave5/source/nikon-z8-video-data.h', 'experiments/20261111/wave5/source/nikon-z8-1534-addresses.h', 'experiments/20261111/card-hotplug/chains.py', 'experiments/20261111/wave5/source/nikon-z8-photo-menu-stop.h', 'experiments/20261111/wave5/source/nikon-z8-hlg-pipeline.h', 'experiments/20261111/wave5/source/nikon-z8-yuv-wave5.h', 'experiments/20261111/wave5/source/nikon-z8-lpcm-audio.h', 'experiments/20261111/wave5/source/nikon-z8-hlg-pixels.h', 'experiments/20261111/wave5/source/nikon-sensor-tag.h', 'experiments/20261111/wave5/source/nikon-z8-hsfc-encode.h', 'experiments/20261111/card-hotplug/mmiolog.c', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-pixels.h', 'experiments/20261111/wave5/source/nikon-z9-capture-nv16.h', 'experiments/20261111/wave5/source/nikon-z8-wave5.h', 'experiments/20261111/wave5/source/nikon-z9-jpeg.h', 'experiments/20261111/wave5/source/designware-dma.patch', 'experiments/20261111/wave5/source/nikon-z8-video-processing.h', 'experiments/20261111/wave5/source/nikon-z8-yuv-single.h', 'experiments/20261111/wave5/source/nikon-z9-wave5.h', 'experiments/20261111/wave5/source/nikon-z8-hsfc-pixels.h', 'experiments/20261111/wave5/source/prepare_source.py', 'experiments/20261111/card-hotplug/cfexpress-hotplug.patch', 'experiments/20261111/wave5/source/nikon-z8-packet.h', 'experiments/20261111/wave5/source/nikon-expeed-lossless.h', 'experiments/20261111/wave5/source/nikon-producer-journal-qemu.h', 'experiments/20261111/wave5/source/nikon-z8-hlg-capture.h', 'experiments/20261111/wave5/source/nikon-z8-hlg-thumbnail-pixels.h', 'experiments/20261111/wave5/source/nikon-z8-jpeg-types.h', 'experiments/20261111/wave5/source/nikon-z8-nr-properties.h', 'experiments/20261111/wave5/source/nikon-z8-photo-menu-stop-qemu.h', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-photo2.h', 'experiments/20261111/card-hotplug/swaprun.py', 'experiments/20261111/exmcu/exmcu-port.patch', 'experiments/20261111/wave5/source/nikon-z8-pcie-config.h', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-profile.h', 'experiments/20261111/wave5/source/nikon-z8-hsfc-decode.h', 'experiments/20261111/wave5/source/nikon-z8-video-admission.h', 'experiments/20261111/wave5/source/nikon-producer-journal.h', 'experiments/20261111/wave5/source/nikon-z8-yuv.h', 'experiments/20261111/wave5/source/nikon-z8-jpeg-sources.h', 'experiments/20261111/wave5/source/nvme-audit-state.patch', 'experiments/20261111/wave5/source/nikon-z8-nr-identity-properties.h', 'experiments/20261111/wave5/source/nikon-wave5-codec.h', 'experiments/20261111/wave5/source/nikon-z8-heif-menu-stop-qemu.h', 'experiments/20261111/export-manifest.json', 'experiments/20261111/wave5/source/nikon-z8-hlg-pipeline-pixels.h', 'experiments/20261111/card-hotplug/irqmap.c', 'experiments/20261111/wave5/source/nikon-z8-hlg-jpeg-bank1.h'})
-FILES.update({'docs/features-and-usage.md', 'docs/features-and-usage.zh-CN.md'})
-# v36 offline reconstruction evidence and local identity verifier.
-FILES.update(["experiments/20261111/v36/README.md","experiments/20261111/v36/build-v36.log","experiments/20261111/v36/chain-v36.log","experiments/20261111/v36/identities.json","experiments/20261111/v36/reproduction-check.json","experiments/20261111/v36/verification.json","experiments/20261111/v36/verify_local.py"])
-# Source-only C64/portrait helpers for stock-to-v36 reconstruction.
-FILES.update(["experiments/20261111/v36/from-stock-reconstruction.json","experiments/20261111/v36/from-stock/README.md","experiments/20261111/v36/from-stock/video_track_orientation.py","experiments/20261111/v36/from-stock/z8_orientation.py","experiments/20261111/v36/from-stock/z8_orientation_unlock.py","experiments/20261111/v36/from-stock/z8_slots_core.py","experiments/20261111/v36/from-stock/z8_slots_image.py","experiments/20261111/v36/from-stock/z8_slots_imenu.py","experiments/20261111/v36/from-stock/z8_slots_labels.py","experiments/20261111/v36/from-stock/z8_slots_layout.py","experiments/20261111/v36/from-stock/z8_slots_main_menu.py","experiments/20261111/v36/from-stock/z8_video.py","experiments/20261111/v36/from-stock/z8_video_file_rotation.py","experiments/20261111/v36/from-stock/z8_video_layout.py"])
-FILES.update(['experiments/20261114/portrait-full/README.md', 'experiments/20261114/portrait-full/build_overlay.py', 'experiments/20261114/portrait-full/check_blank_zone.py', 'experiments/20261114/portrait-full/check_overlaps.py', 'experiments/20261114/portrait-full/driver_hist_patch.py', 'experiments/20261114/portrait-full/driver_interactive_patch.py', 'experiments/20261114/portrait-full/histogram_portrait_fix.py', 'experiments/20261114/portrait-full/qemu_histogram_lab.py', 'experiments/20261114/portrait-full/video_layout_v2.py'])
+# Explicitly reviewed legacy source snapshots and firmware-coupled docs retained
+# in Git history; still subject to full binary/secret/license checks during
+# history audit, but excluded from the live unified QEMU 11.1.1 worktree/index.
+RETIRED_EXPERIMENT_AND_DOC_FILES = {
+    'experiments/20261111/wave5/source/nikon-z9-pixels.h', 'experiments/20261111/wave5/source/nikon-z8-hsfc153c.h', 'experiments/20261111/wave5/source/nikon-buffer-ownership.h', 'experiments/20261111/wave5/source/nikon-z8-bank0-d980.h', 'experiments/20261111/card-hotplug/run_pull.py', 'experiments/20261111/wave5/source/nikon-z8-hlg-thumbnail.h', 'experiments/20261111/wave5/merged-prepared.patch', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-codec.h', 'experiments/20261111/exmcu/native_run.py', 'experiments/20261111/wave5/source/nikon-z9-pcie.h', 'experiments/20261111/wave5/source/nikon-z8-video-ring.h', 'experiments/20261111/wave5/source/nvme-completion-trace.patch', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-backend.h', 'experiments/20261111/card-hotplug/evlog.c', 'experiments/20261111/wave5/wave5.patch', 'experiments/20261111/wave5/source/nikon-bayer-packet.h', 'experiments/20261111/wave5/source/nikon-z8-input-pair.h', 'experiments/20261111/wave5/source/arm-service-events.patch', 'experiments/20261111/wave5/source/nikon-z8-hlg-pipeline-profile.h', 'experiments/20261111/wave5/source/nikon-z8-1534-reference-qemu.h', 'experiments/20261111/exmcu/host-wake.patch', 'experiments/20261111/wave5/source/nikon-z8-hlg-c1-rearm.h', 'experiments/20261111/wave5/source/nikon-z9-lab.c', 'experiments/20261111/card-hotplug/powercut.c', 'experiments/20261111/wave5/source/nikon-z8-cadence.h', 'experiments/20261111/wave5/source/nikon-z8-video-nr-empty-reset.h', 'experiments/20261111/wave5/source/nikon-z8-hevc-sps.h', 'experiments/20261111/wave5/source/nikon-z8-frame-period.h', 'experiments/20261111/wave5/source/nikon-z8-1534-reference.h', 'experiments/20261111/wave5/source/nikon-z8-lossless-u16.h', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-qemu.h', 'experiments/20261111/wave5/source/nikon-z8-secondary-stop.h', 'docs/progress-20261111.md', 'experiments/20261111/wave5/source/nikon-z9-thumbnail-nv16.h', 'experiments/20261111/wave5/wave5-prepared.patch', 'experiments/20261111/wave5/source/nikon-z8-wave5-headers.h', 'experiments/20261111/wave5/source/nikon-raw-pixels.h', 'experiments/20261111/wave5/source/nikon-z8-still-hevc.h', 'experiments/20261111/wave5/source/nikon-z9-d980.h', 'experiments/20261111/wave5/source/nikon-z8-yuv-dma.h', 'experiments/20261111/wave5/source/nikon-z8-jpeg.h', 'experiments/20261111/wave5/source/nikon-persistent-media.h', 'experiments/20261111/wave5/source/nikon-z8-heif-menu-stop.h', 'experiments/20261111/wave5/source/nikon-z8-video-data.h', 'experiments/20261111/wave5/source/nikon-z8-1534-addresses.h', 'experiments/20261111/card-hotplug/chains.py', 'experiments/20261111/wave5/source/nikon-z8-photo-menu-stop.h', 'experiments/20261111/wave5/source/nikon-z8-hlg-pipeline.h', 'experiments/20261111/wave5/source/nikon-z8-yuv-wave5.h', 'experiments/20261111/wave5/source/nikon-z8-lpcm-audio.h', 'experiments/20261111/wave5/source/nikon-z8-hlg-pixels.h', 'experiments/20261111/wave5/source/nikon-sensor-tag.h', 'experiments/20261111/wave5/source/nikon-z8-hsfc-encode.h', 'experiments/20261111/card-hotplug/mmiolog.c', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-pixels.h', 'experiments/20261111/wave5/source/nikon-z9-capture-nv16.h', 'experiments/20261111/wave5/source/nikon-z8-wave5.h', 'experiments/20261111/wave5/source/nikon-z9-jpeg.h', 'experiments/20261111/wave5/source/designware-dma.patch', 'experiments/20261111/wave5/source/nikon-z8-video-processing.h', 'experiments/20261111/wave5/source/nikon-z8-yuv-single.h', 'experiments/20261111/wave5/source/nikon-z9-wave5.h', 'experiments/20261111/wave5/source/nikon-z8-hsfc-pixels.h', 'experiments/20261111/wave5/source/prepare_source.py', 'experiments/20261111/card-hotplug/cfexpress-hotplug.patch', 'experiments/20261111/wave5/source/nikon-z8-packet.h', 'experiments/20261111/wave5/source/nikon-expeed-lossless.h', 'experiments/20261111/wave5/source/nikon-producer-journal-qemu.h', 'experiments/20261111/wave5/source/nikon-z8-hlg-capture.h', 'experiments/20261111/wave5/source/nikon-z8-hlg-thumbnail-pixels.h', 'experiments/20261111/wave5/source/nikon-z8-jpeg-types.h', 'experiments/20261111/wave5/source/nikon-z8-nr-properties.h', 'experiments/20261111/wave5/source/nikon-z8-photo-menu-stop-qemu.h', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-photo2.h', 'experiments/20261111/card-hotplug/swaprun.py', 'experiments/20261111/exmcu/exmcu-port.patch', 'experiments/20261111/wave5/source/nikon-z8-pcie-config.h', 'experiments/20261111/wave5/source/nikon-z8-still-hevc-profile.h', 'experiments/20261111/wave5/source/nikon-z8-hsfc-decode.h', 'experiments/20261111/wave5/source/nikon-z8-video-admission.h', 'experiments/20261111/wave5/source/nikon-producer-journal.h', 'experiments/20261111/wave5/source/nikon-z8-yuv.h', 'experiments/20261111/wave5/source/nikon-z8-jpeg-sources.h', 'experiments/20261111/wave5/source/nvme-audit-state.patch', 'experiments/20261111/wave5/source/nikon-z8-nr-identity-properties.h', 'experiments/20261111/wave5/source/nikon-wave5-codec.h', 'experiments/20261111/wave5/source/nikon-z8-heif-menu-stop-qemu.h', 'experiments/20261111/export-manifest.json', 'experiments/20261111/wave5/source/nikon-z8-hlg-pipeline-pixels.h', 'experiments/20261111/card-hotplug/irqmap.c', 'experiments/20261111/wave5/source/nikon-z8-hlg-jpeg-bank1.h',
+    'docs/features-and-usage.md', 'docs/features-and-usage.zh-CN.md',
+    'experiments/20261111/v36/README.md', 'experiments/20261111/v36/build-v36.log', 'experiments/20261111/v36/chain-v36.log', 'experiments/20261111/v36/identities.json', 'experiments/20261111/v36/reproduction-check.json', 'experiments/20261111/v36/verification.json', 'experiments/20261111/v36/verify_local.py',
+    'experiments/20261111/v36/from-stock-reconstruction.json', 'experiments/20261111/v36/from-stock/README.md', 'experiments/20261111/v36/from-stock/video_track_orientation.py', 'experiments/20261111/v36/from-stock/z8_orientation.py', 'experiments/20261111/v36/from-stock/z8_orientation_unlock.py', 'experiments/20261111/v36/from-stock/z8_slots_core.py', 'experiments/20261111/v36/from-stock/z8_slots_image.py', 'experiments/20261111/v36/from-stock/z8_slots_imenu.py', 'experiments/20261111/v36/from-stock/z8_slots_labels.py', 'experiments/20261111/v36/from-stock/z8_slots_layout.py', 'experiments/20261111/v36/from-stock/z8_slots_main_menu.py', 'experiments/20261111/v36/from-stock/z8_video.py', 'experiments/20261111/v36/from-stock/z8_video_file_rotation.py', 'experiments/20261111/v36/from-stock/z8_video_layout.py',
+    'experiments/20261114/portrait-full/README.md', 'experiments/20261114/portrait-full/build_overlay.py', 'experiments/20261114/portrait-full/check_blank_zone.py', 'experiments/20261114/portrait-full/check_overlaps.py', 'experiments/20261114/portrait-full/driver_hist_patch.py', 'experiments/20261114/portrait-full/driver_interactive_patch.py', 'experiments/20261114/portrait-full/histogram_portrait_fix.py', 'experiments/20261114/portrait-full/qemu_histogram_lab.py', 'experiments/20261114/portrait-full/video_layout_v2.py',
+    'requirements-c10.txt', 'docs/TODO.md', 'docs/z8-c10.md', 'docs/z8-c32.md',
+    'docs/publication-progress-20261015.md', 'docs/verification/slots-20261012.json',
+    'tools/z8_c10_acceptance.py', 'tools/z8_c10_gui.py', 'tools/z8_c10_image.py',
+    'tools/z8_c10_media.py', 'tools/z8_c10_memory.py', 'tools/z8_c10_menu_acceptance.py',
+    'tools/z8_picture_control.py', 'tools/z8_picture_control_labels.py',
+    'tools/z8_picture_control_list.py', 'tools/z8_picture_control_main_menu.py',
+    'tools/z8_picture_control_menu.py', 'tools/z8_slots_acceptance.py',
+    'tools/z8_slots_core.py', 'tools/z8_slots_image.py', 'tools/z8_slots_imenu.py',
+    'tools/z8_slots_labels.py', 'tools/z8_slots_layout.py', 'tools/z8_slots_main_menu.py',
+    'tools/z8_slots_mapping.py', 'tools/z8_slots_media.py',
+    'tests/test_z8_c10_acceptance.py', 'tests/test_z8_c10_gui.py',
+    'tests/test_z8_c10_image.py', 'tests/test_z8_c10_media.py',
+    'tests/test_z8_c10_memory.py', 'tests/test_z8_c10_menu_acceptance.py',
+    'tests/test_z8_picture_control.py', 'tests/test_z8_picture_control_labels.py',
+    'tests/test_z8_picture_control_list.py', 'tests/test_z8_picture_control_main_menu.py',
+    'tests/test_z8_picture_control_menu.py', 'tests/test_z8_slots_core.py',
+    'tests/test_z8_slots_gui.py', 'tests/test_z8_slots_image.py',
+    'tests/test_z8_slots_layout.py', 'tests/test_z8_slots_main_menu.py',
+    'tests/test_z8_slots_media.py',
+}
 DOC_IMAGES = {
-    'docs/images/c64-slot-list.png',
-    'docs/images/c64-summary.png',
     'docs/images/evf-viewfinder.png',
     'docs/images/liveview-lcd.png',
     'docs/images/menu-photo.png',
     'docs/images/playback-photo.png',
-    'docs/images/portrait-video-rec.png',
     'docs/images/raw-recording.png',
+    'docs/images/web-console.png',
+}
+RETIRED_DOC_IMAGES = {
+    'docs/images/c64-slot-list.png',
+    'docs/images/c64-summary.png',
+    'docs/images/portrait-video-rec.png',
     'docs/images/v71-filmsim-4case-proof.png',
     'docs/images/v71-filmsim-bottom-en.png',
     'docs/images/v71-filmsim-bottom-zh.png',
@@ -165,16 +189,13 @@ DOC_IMAGES = {
     'docs/images/v717-lut-plugin-root-zh.png',
     'docs/images/v717-plugin-manager-5wlm-en.png',
     'docs/images/v717-plugin-manager-5wlm-zh.png',
-    'docs/images/web-console.png',
-}
-RETIRED_DOC_IMAGES = {
     'docs/images/v717-xm6-diag-zh.png',
 }
 FILES.update(DOC_IMAGES)
-# Explicitly reviewed retired QEMU 10.2.4 source & prototype test paths retained
+# Explicitly reviewed retired legacy QEMU source & prototype test paths retained
 # in Git history; still subject to full binary/secret/license checks during
-# history audit, but excluded from the live QEMU 11.1.1 worktree/index.
-RETIRED_10_2_4_FILES = {
+# history audit, but excluded from the live unified QEMU 11.1.1 worktree/index.
+RETIRED_LEGACY_FILES = {
     'qemu/arm-service-events.patch',
     'qemu/designware-dma.patch',
     'qemu/nikon-buffer-ownership.h',
@@ -207,8 +228,8 @@ RETIRED_10_2_4_FILES = {
     'tests/test_z8_lossless14.py',
     'tests/test_z8_producer_journal.py',
     'tests/test_z8_serial5_config.py',
-}
-FILES -= RETIRED_10_2_4_FILES
+} | RETIRED_EXPERIMENT_AND_DOC_FILES
+FILES -= RETIRED_LEGACY_FILES
 # Explicitly reviewed unified QEMU 11.1.1 stack (WonderLantern/z8-qemu base +
 # Z63 EXPEED 7 peripheral ports + Dynamic Bayer + Host AI Bridge + lab/ + plugins/).
 FILES.update({
@@ -325,7 +346,7 @@ def validate(path, data, *, history=False):
         return hashlib.sha256(data).hexdigest()
     # Hash canonical Git text without rewriting CRLF source working copies.
     data = data.replace(b'\r\n', b'\n')
-    allowed = (FILES | RETIRED_10_2_4_FILES | {MANIFEST}) if history else (FILES | {MANIFEST})
+    allowed = (FILES | RETIRED_LEGACY_FILES | {MANIFEST}) if history else (FILES | {MANIFEST})
     if path not in allowed: raise ValueError('Unreviewed public path: '+path)
     # Reviewed functional capture/peripheral code grows the single board model.
     # All other files retain the 512-KiB ceiling; binary/hex guards still apply.

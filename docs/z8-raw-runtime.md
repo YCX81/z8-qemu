@@ -104,7 +104,7 @@ HALF08仅切换到[独立F04F停止模型](z8-primary-f04f-stop.md)并增加其�
 3. 关联同一帧的格式、历史队列、RAW后处理、NEF writer及实际NVMe写入。
 4. 至少两帧触发前历史加一帧触发后，核对全部文件的时间、FIFO顺序、数量和LibRaw解码的完整像素，再检验取消与重复拍摄的释放行为。
 
-两项外部资源现有[显式实验选项](z8-capture-resources.md)，公开接入已过契约测试，不能自动沿用原私有运行的动态验证。独立NEF政策副本仍为私有研究配方。另有默认关闭的[串行配置保持模型](z8-serial5-config.md)，仅覆盖已确认字段。工具与限制见[诊断驱动](z8-capture-probe.md)、[多帧审核器](z8-precapture-audit.md)和[TODO](TODO.md)；这些都不是已完成的RAW预拍功能。
+两项外部资源现有[显式实验选项](z8-capture-resources.md)，公开接入已过契约测试，不能自动沿用原私有运行的动态验证。独立NEF政策副本仍为私有研究配方。另有默认关闭的[串行配置保持模型](z8-serial5-config.md)，仅覆盖已确认字段。工具与限制见[诊断驱动](z8-capture-probe.md)和[多帧审核器](z8-precapture-audit.md)；这些都不是已完成的RAW预拍功能。
 
 ## HALF09/10：绑定原厂停止服务的等待缺口
 
