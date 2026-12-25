@@ -230,6 +230,7 @@ RETIRED_LEGACY_FILES = {
     'tests/test_z8_serial5_config.py',
 } | RETIRED_EXPERIMENT_AND_DOC_FILES
 FILES -= RETIRED_LEGACY_FILES
+FILES.update({'tools/z8_guest_crash.py', 'tests/test_z8_guest_crash.py'})
 # Explicitly reviewed unified QEMU 11.1.1 stack (WonderLantern/z8-qemu base +
 # Z63 EXPEED 7 peripheral ports + Dynamic Bayer + Host AI Bridge + lab/ + plugins/).
 FILES.update({
