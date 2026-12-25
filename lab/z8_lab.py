@@ -58,6 +58,7 @@ from service_serial8 import WritePeer  # noqa: E402
 import z8_nvme_evidence  # noqa: E402
 import z8_resources  # noqa: E402
 from z8_properties import make_boundary_peer  # noqa: E402
+import z8_guest_crash  # noqa: E402
 
 # Avoid dumping thousands of continuous-tx-*.bin files during long interactive sessions.
 _ORIG_PGI_SAVE = probe_graphics_image.save
@@ -633,6 +634,20 @@ def rd_int(g, addr: int, size: int) -> int:
     return int.from_bytes(g.read_bytes(addr, size), "little")
 
 
+def missing_capture_cells() -> list[tuple[str, int, bytes]]:
+    """Synthetic sensor-resource cells for the release modes that the fixed fixtures do not cover.
+
+    The processing table holds a 1-based record index per slot. A zero cell makes stock 0x41170d84
+    read 32 bytes before the first record, which crashed stock C3.11 on a C30 pre-release burst.
+    The timing table holds one line coefficient per selector and sub-selector (0x41172254).
+    """
+    cells = [(f"z8-capture-processing-{slot}.bin", 0x47F5AF40 + slot, b"\x01")
+             for slot in range(16) if slot not in (0, 1, 2, 15)]
+    cells += [(f"z8-capture-timing-{selector}-{sub}.bin", 0x47F62ED2 + selector * 0xC0 + sub * 0x30, struct.pack("<H", 1200))
+              for selector in range(14) for sub in range(4) if (selector, sub) not in ((0, 3), (1, 3), (13, 3))]
+    return cells
+
+
 class Z8LabGuest(Transport):
     """Flexible Z8 C3.11 guest supporting stock or custom MAIN, virtual exFAT card, and unified QEMU 11.1.1 peripherals."""
 
@@ -764,6 +779,7 @@ class Z8LabGuest(Transport):
                 ("z8-capture-selector2.bin", 0x47F5AF42, b"\x01"),
                 ("z8-capture-timing-input.bin", 0x47F63022, struct.pack("<H", 1200)),
                 ("z8-capture-processing-input.bin", 0x47F5AF4F, b"\x01"),
+                *missing_capture_cells(),
             ):
                 p_bin = self.out / fname
                 p_bin.write_bytes(raw_bytes)
@@ -1172,6 +1188,7 @@ class InteractiveController:
             "z8_unk": 0,
             "z9_unk": 0,
             "panics": 0,
+            "guest_crash": None,
             "diag": {},
             "subsystems": {},
             "stderr_tail": [],
@@ -1265,6 +1282,7 @@ class InteractiveController:
                     "z8_unk": 0,
                     "z9_unk": 0,
                     "panics": 0,
+                    "guest_crash": None,
                     "diag": {},
                     "subsystems": {
                         "bayer_scene": self.bayer_scene,
@@ -1460,6 +1478,7 @@ class InteractiveController:
                 pending_actions: list[tuple[float, dict[str, Any]]] = []
                 next_diag_at = 0.0
                 next_fallback_shot_at = 0.0
+                crash: dict[str, Any] | None = None
                 t_boot_done = time.monotonic()
                 v_at_boot = 0.0
 
@@ -1535,6 +1554,13 @@ class InteractiveController:
                         g.qmp.command("stop")
                         peer.handle()
                         diag = read_firmware_diagnostics(g)
+                        if z8_guest_crash.crashed(g.read_bytes) and (crash is None or "esr" not in crash):
+                            if crash is None:
+                                self.log_event("error", "固件进入了自己的崩溃处理程序，正在等它写完日志")
+                            crash = {"virtual_s": round(virtual_s, 2)} | (z8_guest_crash.describe(
+                                g.read_bytes, [g.qmp.hmp("info registers", cpu) for cpu in range(4)]) or {})
+                            if "esr" in crash:
+                                self.log_event("error", f"固件崩溃: PC={crash.get('pc')} ESR={crash['esr']} FAR={crash['far']}")
 
                         # Fallback screendump only if scanout-live hasn't produced frames yet
                         if hub.seq == 0 and lcd_st.get("frames", 0) > 0 and now >= next_fallback_shot_at:
@@ -1562,6 +1588,8 @@ class InteractiveController:
                             "audio_wav_bytes": audio_wav_path.stat().st_size if audio_wav_path.exists() else 0,
                             "toplcd_ready": toplcd_shm_path.exists() and toplcd_shm_path.stat().st_size >= 64,
                         }
+                        if crash is not None:
+                            phase_str = "固件已崩溃（停在自己的崩溃处理程序里）"
                         with self.lock:
                             self.status.update({
                                 "phase": phase_str,
@@ -1580,7 +1608,8 @@ class InteractiveController:
                                 "zero_stop": hub.meta.get("zero_stop", True),
                                 "z8_unk": z8u,
                                 "z9_unk": z9u,
-                                "panics": panics,
+                                "panics": panics + (crash is not None),
+                                "guest_crash": crash,
                                 "diag": diag,
                                 "subsystems": subsystems,
                                 "mic": mic.summary(),
