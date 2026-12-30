@@ -24,6 +24,7 @@ FILES.update({'profiles/z8-capture-properties.json', 'tools/z8_capture_probe.py'
               'tests/test_z8_capture_probe.py', 'tools/z8_hsfc_controls.py',
               'tests/test_z8_hsfc_controls.py', 'docs/z8-capture-probe.md'})
 FILES.add('tests/test_z8_display_records.py')
+FILES.add('tests/test_z8_c_mode_controls.py')
 FILES.update({'qemu/nvme-completion-trace.patch', 'qemu/nvme-audit-state.patch',
               'tests/test_z8_nvme_trace.py', 'docs/z8-nvme-evidence.md'})
 FILES.update({'tools/z8_nvme_evidence.py', 'tests/test_z8_nvme_evidence.py'})

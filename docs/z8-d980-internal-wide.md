@@ -2,6 +2,8 @@
 
 # Exact wide internal D980 control candidate
 
+> In the current QEMU 11.1.1 tree this configuration is part of `z8-d980-internal-start-model`; there is no separate option. See the note in [z8-d980-internal.md](z8-d980-internal.md).
+
 Status: isolated build and CPU-free QTest passed on the published generation-journal baseline. The subsequent HALF20 original-program run accepted the wide control configuration and reached the original C120 UI and sampled state2. Historical pixel retention and RAW precapture remain unverified; no physical camera operation occurred.
 
 The stopped HALF19 original-program observation reached `150c0064=ff00`, then `150c0008=ff00` at PC40c1fc58. Its28 submitted/latched D980 words were identical. Relative to the existing narrow internal profile, only+4,+8,+100 differ: `20580000`, `12500000`, `38a0`. These encode8280×4688 with pitch14496; height low16 is0. Remaining25 words include+118=3, bank0, four e0000000 FIFO addresses with zero high words and eight zero spare-slot words. This navigation attempt ended before the final C120 UI/HALF gate, so this configuration is not a C120 output acceptance.
