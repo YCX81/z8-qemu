@@ -1,2 +1,2 @@
--r requirements-c10.txt
+-r requirements.txt
 rawpy==0.27.1

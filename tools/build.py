@@ -128,7 +128,7 @@ def build_trace_plugin(source, build, env):
         return None
     flags = ['-dynamiclib', '-undefined', 'dynamic_lookup'] if sys.platform == 'darwin' else ['-shared']
     cmd = [
-        env.get('CC', 'cc').split()[0],
+        *env.get('CC', 'cc').split(),
         '-std=c11', '-O2', '-fPIC', '-fvisibility=hidden',
         *flags,
         f'-I{inc_dir}',
