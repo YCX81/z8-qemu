@@ -911,6 +911,12 @@ struct NikonZ8State {
     bool primary_d980_channel_boundary_model;
     uint64_t primary_d980_channel_boundaries, primary_d980_channel_coalesced;
     bool primary_d980_stream_model;
+    bool z8_d980_internal_model, z8_d980_internal_waiting;
+    uint64_t z8_d980_internal_starts, z8_d980_internal_cancels;
+    uint64_t z8_d980_internal_blocked_inputs;
+    bool z8_primary_f04f_stop_model;
+    uint32_t z8_primary_f04f_owned;
+    uint64_t z8_primary_f04f_requests, z8_primary_f04f_kicks, z8_primary_f04f_acks;
     uint32_t primary_d980_latched[28], primary_d980_pending;
     unsigned primary_d980_slot;
     uint64_t primary_d980_frames, primary_d980_bytes, primary_d980_last_encoded;
@@ -1084,7 +1090,7 @@ struct NikonZ8State {
     uint64_t event_channel_inputs, event_channel_acks;
     bool event_timing_active;
     bool event1508_stop_model;
-    uint64_t event_stop_notifications;
+    uint64_t event_stop_notifications, event_secondary_stop_notifications;
     uint32_t event_direct_1508[15];
     uint32_t event_pair_1508[15][2];
     uint32_t event_output_config_1508[0x154 / 4];
@@ -7242,10 +7248,12 @@ static char *get_event_global1_state(Object *obj, Error **errp)
     NikonZ8State *s = NIKON_Z8_LAB(obj);
     uint32_t mask = s->event_extended_1508[0x68 / 4];
     return g_strdup_printf("{\"enabled\":%s,\"pending\":%u,\"mask\":%u,\"irq\":%s,"
-        "\"inputs\":%" PRIu64 ",\"acks\":%" PRIu64 ",\"pixel_bytes\":0}",
+        "\"inputs\":%" PRIu64 ",\"acks\":%" PRIu64 ","
+        "\"stop_notifications\":%" PRIu64 ",\"pixel_bytes\":0}",
         s->event1508_global1_model ? "true" : "false", s->event_global1_pending, mask,
         s->event1508_global1_model && (s->event_global1_pending & mask) ? "true" : "false",
-        s->event_global1_inputs, s->event_global1_acks);
+        s->event_global1_inputs, s->event_global1_acks,
+        s->event_secondary_stop_notifications);
 }
 
 /* Original 40c2b124 registers INTID fe -> 40c2b190, whose first callback
@@ -9878,7 +9886,8 @@ static void primary_empty_end_update(NikonZ8State *s)
     if (!s->primary_empty_end_timer) {
         return;
     }
-    if (!((s->engine150c_active | s->engine150c_idle_stop_requested) & s->engine150c_stop_requested & 6) ||
+    if (!((s->engine150c_active | s->engine150c_idle_stop_requested) & s->engine150c_stop_requested &
+          ~s->z8_primary_f04f_owned & 6) ||
         s->primary_empty_end_pending) {
         timer_del(s->primary_empty_end_timer);
     } else if (!timer_pending(s->primary_empty_end_timer)) {
@@ -9890,7 +9899,8 @@ static void primary_empty_end_update(NikonZ8State *s)
 static void primary_empty_end_tick(void *opaque)
 {
     NikonZ8State *s = opaque;
-    uint32_t engines = (s->engine150c_active | s->engine150c_idle_stop_requested) & s->engine150c_stop_requested & 6;
+    uint32_t engines = (s->engine150c_active | s->engine150c_idle_stop_requested) &
+        s->engine150c_stop_requested & ~s->z8_primary_f04f_owned & 6;
     if (!engines || s->primary_empty_end_pending) {
         return;
     }
@@ -11327,6 +11337,45 @@ static void set_primary_d980_model(Object *obj, bool value, Error **errp)
     s->primary_d980_model = value;
 }
 
+static bool get_z8_d980_internal_model(Object *obj, Error **errp)
+{ return NIKON_Z8_LAB(obj)->z8_d980_internal_model; }
+
+static void set_z8_d980_internal_model(Object *obj, bool value, Error **errp)
+{
+    NikonZ8State *s = NIKON_Z8_LAB(obj);
+    if (s->image_ram.ram || s->image_ram.rom_device) {
+        error_setg(errp, "z8-d980-internal-start-model is immutable after realization"); return;
+    }
+    s->z8_d980_internal_model = value;
+}
+
+static bool get_z8_primary_f04f_stop_model(Object *obj, Error **errp)
+{ return NIKON_Z8_LAB(obj)->z8_primary_f04f_stop_model; }
+
+static void set_z8_primary_f04f_stop_model(Object *obj, bool value, Error **errp)
+{
+    NikonZ8State *s = NIKON_Z8_LAB(obj);
+    if (s->image_ram.ram || s->image_ram.rom_device) {
+        error_setg(errp, "z8-primary-f04f-stop-model is immutable after realization"); return;
+    }
+    s->z8_primary_f04f_stop_model = value;
+}
+
+static char *get_z8_d980_internal_state(Object *obj, Error **errp)
+{
+    NikonZ8State *s = NIKON_Z8_LAB(obj);
+    return g_strdup_printf("{\"enabled\":%s,\"waiting\":%s,\"starts\":%" PRIu64
+        ",\"control_cancels\":%" PRIu64 ",\"blocked_inputs\":%" PRIu64
+        ",\"supplier_implemented\":false,\"f04f\":{\"enabled\":%s,\"owned_mask\":%u"
+        ",\"requests\":%" PRIu64 ",\"kicks\":%" PRIu64 ",\"acks\":%" PRIu64 "}"
+        ",\"scope\":\"internal port start and held stop only; no DMA, frame or frame completion\"}",
+        s->z8_d980_internal_model ? "true" : "false",
+        s->z8_d980_internal_waiting ? "true" : "false", s->z8_d980_internal_starts,
+        s->z8_d980_internal_cancels, s->z8_d980_internal_blocked_inputs,
+        s->z8_primary_f04f_stop_model ? "true" : "false", s->z8_primary_f04f_owned,
+        s->z8_primary_f04f_requests, s->z8_primary_f04f_kicks, s->z8_primary_f04f_acks);
+}
+
 static bool get_primary_d980_stream_model(Object *obj, Error **errp)
 {
     return NIKON_Z8_LAB(obj)->primary_d980_stream_model;
@@ -11899,6 +11948,7 @@ static bool primary_bounded_reset_write(NikonZ8State *s, hwaddr addr,
             (s->engine150c_configured & (s->z8_still ? ~0u : 0x401e)) : 0;
         if (s->primary_reset_parameter_retained) { s->primary_reset_parameter_retention_events++; }
         s->engine150c_active = s->engine150c_latched = 0;
+        s->z8_primary_f04f_owned = 0;
         s->engine150c_configured = s->primary_reset_parameter_retained;
         s->engine150c_stop_requested = s->engine150c_stop_done = s->engine150c_stop_pending = 0;
         s->engine150c_stop_reset_asserted = s->engine150c_stop_reset_released = 0;
@@ -12132,6 +12182,7 @@ static bool engine150c_stop_write(NikonZ8State *s, hwaddr addr,
         allowed_engines |= 0x43041;
     }
     if (s->video_forced_stop_model && s->video_raw_transport_model) { allowed_engines |= 0xc000; }
+    allowed_engines |= s->z8_primary_f04f_owned & 0xc000;
     uint32_t direct_engines = 0x30000 |
         ((s->raw_pipeline_model && s->primary_parameter_control_model) ? 0xf30 : 0) |
         (s->primary_d980_stream_model ? 0x4000 : 0) |
@@ -12152,7 +12203,20 @@ static bool engine150c_stop_write(NikonZ8State *s, hwaddr addr,
         }
         s->engine_150c_init[(addr & 0xffff) / 4] = value;
     } else if (addr == 0x150c000c) {
-        bool forced_video = s->video_forced_stop_model && s->video_raw_transport_model &&
+        /* Original 40c1fc78 issues request, hold and kick without a data wait.
+         * After an internal start the WHOLE mask is held/reset through group2;
+         * its c000 is not a direct stop. Stop10 remains independent. */
+        bool f04f = s->z8_primary_f04f_stop_model && value == 0xf04f &&
+                    s->z8_d980_internal_waiting;
+        if ((value & s->z8_primary_f04f_owned) ||
+            (f04f && (size != 4 || s->primary_reset_stage ||
+                (value & ~(s->engine150c_active & s->engine150c_latched)) ||
+                (value & (s->engine150c_stop_requested | s->engine150c_stop_done |
+                          s->engine150c_direct_stop_done))))) {
+            goto invalid;
+        }
+        if (f04f) { allowed_engines |= 0xc000; }
+        bool forced_video = !f04f && s->video_forced_stop_model && s->video_raw_transport_model &&
                             (value&0xc000) && !primary_capture_stop_owner(s, value);
         if (forced_video) {
             /* Request registers accept drain intent while upstream owns
@@ -12182,7 +12246,7 @@ static bool engine150c_stop_write(NikonZ8State *s, hwaddr addr,
              * does not invoke the old empty/direct completion timer. */
             return true;
         }
-        if (value & direct_engines) {
+        if (!f04f && (value & direct_engines)) {
             /* 40caf748 calls 40c1fb6c directly. Unlike 40c1fb78 this
              * path has no +34 kick/hold/reset. Original 40caf270 enables
              * group0 causes 20000/400000 for logical 10000/20000;
@@ -12311,6 +12375,10 @@ static bool engine150c_stop_write(NikonZ8State *s, hwaddr addr,
             s->primary_reset_idle_stop_requests++;
         }
         s->engine150c_stop_requested |= value;
+        if (f04f) {
+            s->z8_primary_f04f_owned = value;
+            s->z8_primary_f04f_requests++;
+        }
         s->engine150c_stop_requests++;
         primary_empty_end_update(s);
     } else if (addr == 0x150c0034) {
@@ -12319,14 +12387,15 @@ static bool engine150c_stop_write(NikonZ8State *s, hwaddr addr,
                            ((value & 0x1800) ? 0x1000 : 0) |
                            ((value & 0x6000) ? 0x2000 : 0) |
                            ((value & 0x300) ? 0x40000 : 0) |
-                           ((s->video_forced_stop_model && s->video_raw_transport_model) ? ((value&0x18000)>>1) : 0);
+                           (((s->video_forced_stop_model && s->video_raw_transport_model) || s->z8_primary_f04f_owned) ? ((value&0x18000)>>1) : 0);
         if (size != 4 || !value || (engines & ~allowed_engines) ||
             value != engine150c_stop_command(engines) ||
             (engines & ~s->engine150c_stop_requested) ||
-            (engines & ~s->engine_150c_init[0x18 / 4])) {
+            (engines & ~s->engine_150c_init[0x18 / 4]) ||
+            ((engines & s->z8_primary_f04f_owned) && engines != 0xf04f)) {
             goto invalid;
         }
-        if (s->video_forced_stop_model && (engines&0xc000)) {
+        if (s->video_forced_stop_model && (engines&0xc000) && !s->z8_primary_f04f_owned) {
             if (!video_forced_stop_quiescent(s, engines)) { goto invalid; }
             primary_live_photo_reset_writer(s, engines);
             if (video_reset_discards_statistics(s, engines)) {
@@ -12345,6 +12414,10 @@ static bool engine150c_stop_write(NikonZ8State *s, hwaddr addr,
         s->engine150c_active &= ~engines;
         s->engine150c_stop_done |= engines;
         s->engine150c_stop_pending |= engine150c_stop_causes(engines);
+        if (engines & s->z8_primary_f04f_owned) {
+            primary_d980_single_cancel(s);
+            s->z8_primary_f04f_kicks++;
+        }
         s->engine150c_stop_events++;
         engine150c_stop_irq_update(s);
     } else if (addr == 0x150c0204 || addr == 0x150c0210 || addr == 0x150c021c) {
@@ -12445,6 +12518,8 @@ static bool engine150c_stop_write(NikonZ8State *s, hwaddr addr,
                 goto invalid;
             }
             s->engine150c_stop_done &= ~value;
+            s->z8_primary_f04f_acks += !!(value & s->z8_primary_f04f_owned);
+            s->z8_primary_f04f_owned &= ~value;
             s->engine150c_stop_reset_asserted &= ~value;
             s->engine150c_stop_reset_released &= ~value;
             s->engine150c_latched &= ~value;
@@ -12536,6 +12611,7 @@ static char *get_primary_parameter_control_state(Object *obj, Error **errp)
 }
 
 static bool primary_d980_ready(NikonZ8State *s);
+static bool z8_d980_internal_profile(NikonZ8State *s, const uint32_t *c);
 
 /* Native647: frame3 really completed and was stopped; its END causes
  * remain masked when the original driver commits/starts frame4. An old
@@ -12608,7 +12684,17 @@ static bool engine150c_control_write(NikonZ8State *s, hwaddr addr,
         return true;
     }
     s->primary_idle_direct_done |= z8_redone;
+    bool internal = addr == 0x150c0008 && value == 0xff00 &&
+        s->primary_d980_submits && (s->primary_d980_valid & 0xfffff) == 0xfffff &&
+        !s->primary_d980_pending && z8_d980_internal_profile(s, s->primary_d980_latched);
     if (addr == 0x150c0064) {
+        /* A waiting internal port keeps its supplier until stop or reset. */
+        if ((value & 0x4000) && s->z8_d980_internal_waiting &&
+            memcmp(s->primary_d980_submitted, s->primary_d980_latched,
+                   sizeof(s->primary_d980_latched))) {
+            unknown_access(s, addr, value, size, true);
+            return true;
+        }
         /* Native 40c1fb60 also submits shadow
          * tables while the engine is active. Functional immediate latch;
          * no extra start, input, frame boundary or completion inferred. */
@@ -12775,7 +12861,7 @@ static bool engine150c_control_write(NikonZ8State *s, hwaddr addr,
         s->engine150c_commits++;
     } else {
         if ((value & ~s->engine150c_latched) ||
-            ((value & 0x4000) && !primary_d980_ready(s) && !video_raw_descriptor(s))) {
+            ((value & 0x4000) && !internal && !primary_d980_ready(s) && !video_raw_descriptor(s))) {
             unknown_access(s, addr, value, size, true);
             return true;
         }
@@ -12791,7 +12877,12 @@ static bool engine150c_control_write(NikonZ8State *s, hwaddr addr,
             s->primary_d980_pending = 0;
             engine150c_stop_irq_update(s);
         }
-        if (s->primary_d980_single_model && (value & 0x4000) && !video_raw_descriptor(s)) {
+        if (internal) {
+            /* No supplier: neither an input epoch nor a prepared RAM frame. */
+            primary_d980_single_cancel(s);
+            s->z8_d980_internal_waiting = true;
+            s->z8_d980_internal_starts++;
+        } else if (s->primary_d980_single_model && (value & 0x4000) && !video_raw_descriptor(s)) {
             bool prepared = s->primary_d980_prepared;
             s->primary_d980_prepared = false;
             primary_d980_single_cancel(s);
@@ -21378,7 +21469,8 @@ static void unknown_write(void *opaque, hwaddr addr, uint64_t value,
     }
     if (s->bootstrap_fixtures && s->event1508_global1_model &&
         addr == 0x1508006c && size == 4 &&
-        !(value & ~(s->raw_pipeline_model ? UINT64_C(0x90) : UINT64_C(0x80)))) {
+        !(value & ~((s->raw_pipeline_model ? UINT64_C(0x90) : UINT64_C(0x80)) |
+                    (s->event1508_stop_model ? UINT64_C(0x40000) : 0)))) {
         s->event_global1_pending &= ~value;
         s->event_global1_acks++;
         event_global1_update_irq(s);
@@ -21484,6 +21576,9 @@ static void unknown_write(void *opaque, hwaddr addr, uint64_t value,
             bool stopped_source = s->event1508_stop_model && group == 0 &&
                 (addr & 4) && (value & s->event_control_1508[0] & 1) &&
                 s->event_timing_active;
+            bool stopped_secondary = s->event1508_stop_model &&
+                s->event1508_global1_model && group == 1 && (addr & 4) &&
+                (value & s->event_control_1508[1] & 1) && s->event_timing_period_ns;
             uint32_t previous = s->event_control_1508[group];
             if (addr & 4) {
                 s->event_control_1508[group] &= ~value;
@@ -21519,6 +21614,22 @@ static void unknown_write(void *opaque, hwaddr addr, uint64_t value,
                         current_cpu ? current_cpu->cpu_index : -1,
                         current_cpu ? ARM_CPU(current_cpu)->env.pc : 0,
                         s->event_global0_pending);
+            }
+            if (stopped_secondary) {
+                /* C 3.11 4115faf8 stops both sources, then waits for the
+                 * primary stop alone or for both stops, depending on which
+                 * source delivered the last channel callback (41151194
+                 * clears that flag, 411514a8 sets it). 41151cf8 consumes
+                 * secondary global bit18 and sets mask40000. Same explicit
+                 * empty-pipeline assumption as the primary stop above. */
+                s->event_global1_pending |= 0x40000;
+                s->event_secondary_stop_notifications++;
+                event_global1_update_irq(s);
+                fprintf(stderr, "Z8_1508_STOP cpu=%d pc=%" PRIx64
+                        " group=1 pending=%x; empty source stopped, no pixels\n",
+                        current_cpu ? current_cpu->cpu_index : -1,
+                        current_cpu ? ARM_CPU(current_cpu)->env.pc : 0,
+                        s->event_global1_pending);
             }
             return;
         }
@@ -22963,6 +23074,13 @@ static void nikon_z8_init(MachineState *machine)
         error_report("primary-d980-stream-model requires D980 config, RAW, primary stop and source timing/aux/channel models");
         exit(1);
     }
+    if (s->z8_d980_internal_model && !s->primary_d980_stream_model) {
+        error_report("z8-d980-internal-start-model requires primary-d980-stream-model"); exit(1);
+    }
+    if (s->z8_primary_f04f_stop_model && (!s->z8_d980_internal_model ||
+            !s->primary_parameter_control_model || !s->config150d_model)) {
+        error_report("z8-primary-f04f-stop-model requires internal start and primary parameter models"); exit(1);
+    }
     if (s->primary20_empty_reset_model && !s->bootstrap_fixtures) {
         error_report("primary20-empty-reset-model requires explicit bootstrap fixtures"); exit(1);
     }
@@ -23798,6 +23916,9 @@ static void nikon_z8_class_init(ObjectClass *oc, const void *data)
     object_class_property_add_bool(oc, "primary-stopped-source-reset-model", get_primary_stopped_source_reset_model, set_primary_stopped_source_reset_model);
     object_class_property_add_bool(oc, "primary-d980-config-model", get_primary_d980_model, set_primary_d980_model);
     object_class_property_add_bool(oc, "primary-d980-stream-model", get_primary_d980_stream_model, set_primary_d980_stream_model);
+    object_class_property_add_bool(oc, "z8-d980-internal-start-model", get_z8_d980_internal_model, set_z8_d980_internal_model);
+    object_class_property_add_bool(oc, "z8-primary-f04f-stop-model", get_z8_primary_f04f_stop_model, set_z8_primary_f04f_stop_model);
+    object_class_property_add_str(oc, "z8-d980-internal-state", get_z8_d980_internal_state, NULL);
     object_class_property_add_bool(oc, "primary-d980-packed14-model", get_primary_d980_packed14_model, set_primary_d980_packed14_model);
     object_class_property_add_bool(oc, "primary20-empty-reset-model", get_primary20_empty_reset_model, set_primary20_empty_reset_model);
     object_class_property_add_str(oc, "primary20-reset-state", get_primary20_reset_state, NULL);

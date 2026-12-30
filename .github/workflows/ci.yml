@@ -56,6 +56,8 @@ jobs:
         run: |
           python tests/test_z8_syscon.py --qemu .build/build/qemu-system-aarch64
           python tests/test_z8_storage_control.py --qemu .build/build/qemu-system-aarch64
+      - name: Z8 C release mode controls and second JPEG bank
+        run: python tests/test_z8_c_mode_controls.py --qemu .build/build/qemu-system-aarch64
       - name: Authored service-core event program
         run: python tools/check_service_events.py --qemu .build/build/qemu-system-aarch64 --output .local/service-events-ci
       - name: Unified QEMU 11.1.1 Step 1-3 QTest/QMP integration

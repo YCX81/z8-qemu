@@ -5,6 +5,28 @@
  * assumptions. Native format2/stride values alone do not prove the physical
  * wire packing, optical margins or actual sensor precision. */
 static void primary_d980_input_trace(NikonZ8State *s, const char *action, uint32_t previous, uint32_t value);
+/* Exact configurations observed on Z8 C3.11 when a C release mode routes D980
+ * to its internal port: 7212x2756 (C120), 8280x4688 and 8280x5520 (C30). The
+ * e0000000 targets are port tokens, not RAM, and control118=3 is not a RAM
+ * packing mode. No image supplier exists for this port. */
+static bool z8_d980_internal_profile(NikonZ8State *s, const uint32_t *c)
+{
+    static const uint32_t size[][3] = {
+        { 0x102c0000, 0x0ac40002, 7264 },
+        { 0x20580000, 0x12500000, 14496 },
+        { 0x20580000, 0x15900000, 14496 },
+    };
+    if (!s->z8_d980_internal_model) { return false; }
+    for (unsigned i = 0; i < ARRAY_SIZE(size); i++) {
+        const uint32_t observed[28] = {
+            1, size[i][0], size[i][1], 0, size[i][2], 1, 1, 0, 1, 0, 3, 0,
+            0xe0000000, 0, 0xe0000000, 0, 0xe0000000, 0, 0xe0000000, 0,
+        };
+        if (!memcmp(c, observed, sizeof(observed))) { return true; }
+    }
+    return false;
+}
+
 static bool primary_d980_description(NikonZ8State *s, const uint32_t *c,
     unsigned slot, unsigned *width, unsigned *height, unsigned *stride,
     uint64_t *encoded, uint64_t *physical)
@@ -100,6 +122,11 @@ static uint8_t *primary_d980_pack14(const NikonRawPixels *p,
 
 static bool primary_d980_receive(NikonZ8State *s, bool single_input)
 {
+    /* Before any packing, RAM translation, DMA or completion. */
+    if (z8_d980_internal_profile(s, s->primary_d980_latched)) {
+        s->z8_d980_internal_blocked_inputs += s->z8_d980_internal_waiting;
+        return false;
+    }
     if (video_raw_descriptor(s)) {
         if (single_input) { return false; }
         if (s->video_secondary_parallel_model) {
@@ -329,6 +356,9 @@ static void primary_d980_input_trace(NikonZ8State *s, const char *action,
 
 static void primary_d980_single_cancel(NikonZ8State *s)
 {
+    /* Cancelling the internal wait is not a pixel completion. */
+    s->z8_d980_internal_cancels += s->z8_d980_internal_waiting;
+    s->z8_d980_internal_waiting = false;
     if (s->primary_d980_prepared || s->primary_d980_single_armed) {
         primary_d980_input_trace(s, "cancel", 0, 0);
     }
@@ -389,6 +419,7 @@ static void primary_d980_single_tick(void *opaque)
 
 static void primary_d980_single_arm(NikonZ8State *s)
 {
+    if (z8_d980_internal_profile(s, s->primary_d980_latched)) { return; }
     s->primary_d980_single_armed = true;
     s->primary_d980_single_request_epoch = s->primary_d980_input_epoch;
     s->primary_d980_single_attempts = 0;

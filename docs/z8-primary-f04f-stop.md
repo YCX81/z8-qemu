@@ -1,5 +1,7 @@
 # Z8 `0xf04f` hold/reset 控制停止
 
+> 当前版本（QEMU 11.1.1）中，计数在 `z8-d980-internal-state` 的 `f04f` 字段，测试为 `tests/test_z8_c_mode_controls.py`；下文的旧测试文件已不在仓库中。
+
 `z8-primary-f04f-stop-model=on` 是默认关闭、仅 Z8 创建时可选的独立模型。它依赖[内部端口启动模型](z8-d980-internal.md)及既有主参数模型，解决原程序在内部端口启动后发出的一个精确停止事务；不实现内部图像供应者或 RAW 预拍。
 
 06实际遇到 `0x150c000c=0xf04f`。后续原指令和 ISR 的有界静态核查表明，这个掩码整组走 hold/reset，不能将其中 `0xc000` 当成普通 direct stop。原流程依次写 request、将 mask OR 入 hold、写 kick；中间没有数据等待或函数调用。随后才可能另行停止不相交的 `0x10` 单元。
